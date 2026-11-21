@@ -124,19 +124,19 @@ fn a_long_freeze_runs_at_most_five_ticks_and_pause_runs_none() {
 
 #[test]
 fn every_transform_gets_a_previous_position_for_drawing() {
-    use tinr_engine::app::{App, phase};
-    use tinr_engine::transform::{PrevTransform, Transform, Velocity, integrate, store_previous};
+    use tinr_engine::app::App;
+    use tinr_engine::transform::{PrevGlobal, Transform, TransformPlugin, Velocity};
 
     let mut app = App::new(60);
-    app.add_systems(phase::Decide, store_previous);
-    app.add_systems(phase::Simulate, integrate);
-    // PrevTransform is not spawned here: Transform requires it, so bevy adds it.
+    app.add_plugin(TransformPlugin);
+    // PrevGlobal is not spawned here: Transform requires it, so bevy adds it.
     let e = app.world.spawn((Transform::at(0.0, 0.0), Velocity::new(60.0, 0.0))).id();
-    assert_eq!(app.world.get::<PrevTransform>(e).unwrap().0, None);
+    assert_eq!(app.world.get::<PrevGlobal>(e).unwrap().0, None);
 
     app.tick();
-    // Decide stored the old position, then Simulate moved the entity.
-    assert_eq!(app.world.get::<PrevTransform>(e).unwrap().0, Some(tinr_engine::Vec2::ZERO));
+    // Decide stored the old global position, then Simulate moved the entity.
+    let prev = app.world.get::<PrevGlobal>(e).unwrap().0.map(|g| g.pos);
+    assert_eq!(prev, Some(tinr_engine::Vec2::ZERO));
     assert_eq!(app.world.get::<Transform>(e).unwrap().pos.x, 1.0);
 }
 

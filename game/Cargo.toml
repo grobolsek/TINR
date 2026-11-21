@@ -6,3 +6,6 @@ edition.workspace = true
 [dependencies]
 tinr_engine.workspace = true
 tinr_platform.workspace = true
+# bevy's derive macros (#[derive(Component)]) look for bevy_ecs among the crate's
+# own dependencies. The workspace pins it, so this is the engine's version.
+bevy_ecs.workspace = true

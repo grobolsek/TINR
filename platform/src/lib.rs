@@ -7,9 +7,10 @@ use tinr_engine::bevy_ecs::prelude::*;
 use tinr_engine::bevy_ecs::resource::IsResource;
 use tinr_engine::determinism::checksum;
 use tinr_engine::input::RawInput;
+use tinr_engine::log::Log;
 use tinr_engine::render::{Shape, Sprite};
 use tinr_engine::time::Time;
-use tinr_engine::transform::{PrevTransform, Transform};
+use tinr_engine::transform::{GlobalTransform, PrevGlobal};
 
 pub struct Config {
     pub title: String,
@@ -42,6 +43,7 @@ pub fn run(config: Config, setup: impl FnOnce(&mut App) + 'static) {
 
     macroquad::Window::from_config(conf, async move {
         let mut app = App::with_seed(fixed_hz, args.seed);
+        app.world.resource_mut::<Log>().echo = true; // errors show up in the terminal
         app.add_systems(phase::Render, draw_sprites);
         setup(&mut app);
 
@@ -89,15 +91,19 @@ fn key_name(key: &KeyCode) -> String {
 /// The same frames, without a window: for tests, CI and checking determinism.
 fn run_headless(args: &Args, setup: impl FnOnce(&mut App)) {
     let mut app = App::with_seed(60, args.seed);
+    app.world.resource_mut::<Log>().echo = true;
     setup(&mut app);
     let frames = args.frames.unwrap_or(600);
     for _ in 0..frames {
         app.frame(1.0 / 60.0);
     }
     let ticks = app.world.resource::<Time>().tick;
-    // bevy keeps each resource (Time, Rng, ...) as an entity marked IsResource; skip those.
-    let entities =
-        app.world.query_filtered::<Entity, Without<IsResource>>().iter(&app.world).count();
+    // bevy keeps each resource (Time, Rng, ...) and each observer as an entity too; skip those.
+    let entities = app
+        .world
+        .query_filtered::<Entity, (Without<IsResource>, Without<Observer>)>()
+        .iter(&app.world)
+        .count();
     let sum = checksum(&mut app.world);
     println!("{frames} frames, {ticks} ticks, {entities} entities, checksum {sum:016x}");
 }
@@ -123,8 +129,7 @@ impl Args {
     }
 }
 
-/// System (Render): draw every sprite between its last two positions, lowest layer first.
-fn draw_sprites(time: Res<Time>, sprites: Query<(&Transform, &PrevTransform, &Sprite)>) {
+fn draw_sprites(time: Res<Time>, sprites: Query<(&GlobalTransform, &PrevGlobal, &Sprite)>) {
     clear_background(Color::from_rgba(30, 32, 40, 255));
     // World origin at the screen center.
     let center = vec2(screen_width(), screen_height()) / 2.0;
@@ -132,16 +137,18 @@ fn draw_sprites(time: Res<Time>, sprites: Query<(&Transform, &PrevTransform, &Sp
 
     let mut list: Vec<_> = sprites.iter().collect();
     list.sort_by_key(|(_, _, s)| s.layer);
-    for (t, prev, sprite) in list {
-        let from = prev.0.unwrap_or(t.pos);
-        let p = from.lerp(t.pos, alpha) + center;
+    for (global, prev, sprite) in list {
+        let t = prev.0.unwrap_or(*global).lerp(global, alpha);
+        let p = t.pos + center;
         let [r, g, b] = sprite.color;
         let color = Color::from_rgba(r, g, b, 255);
         match sprite.shape {
-            Shape::Circle => draw_circle(p.x, p.y, sprite.radius, color),
+            Shape::Circle => draw_circle(p.x, p.y, sprite.radius * t.scale, color),
             Shape::Rect => {
-                let s = sprite.size;
-                draw_rectangle(p.x - s.x / 2.0, p.y - s.y / 2.0, s.x, s.y, color);
+                let s = sprite.size * t.scale;
+                // offset (0.5, 0.5): p is the center, and the rect turns around it.
+                let params = DrawRectangleParams { offset: vec2(0.5, 0.5), rotation: t.rot, color };
+                draw_rectangle_ex(p.x, p.y, s.x, s.y, params);
             }
         }
     }

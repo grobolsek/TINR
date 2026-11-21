@@ -7,6 +7,8 @@ use bevy_ecs::schedule::{ScheduleLabel, SingleThreadedExecutor};
 use bevy_ecs::system::ScheduleSystem;
 
 use crate::determinism::{Rng, SeqCounter};
+use crate::events::EventBus;
+use crate::log::Log;
 use crate::time::Time;
 
 /// One schedule per phase of the frame. A system belongs to exactly one phase.
@@ -46,6 +48,12 @@ pub mod phase {
     pub struct Last;
 }
 
+/// A unit that adds its resources and systems in one place:
+/// `app.add_plugin(TransformPlugin)`.
+pub trait Plugin {
+    fn build(&self, app: &mut App);
+}
+
 pub struct App {
     pub world: World,
     /// Real time not yet simulated, in seconds.
@@ -67,6 +75,8 @@ impl App {
         world.init_resource::<SeqCounter>();
         world.init_resource::<AppState>();
         world.init_resource::<RawInput>();
+        world.init_resource::<Log>();
+        world.init_resource::<EventBus>();
 
         add_phase(&mut world, phase::Startup);
         add_phase(&mut world, phase::First);
@@ -133,13 +143,23 @@ impl App {
 
     /// One fixed step of the simulation: advance time, then run the tick phases in order.
     pub fn tick(&mut self) {
-        self.world.resource_mut::<Time>().advance_tick();
+        let tick = {
+            let mut time = self.world.resource_mut::<Time>();
+            time.advance_tick();
+            time.tick
+        };
+        self.world.resource_mut::<Log>().tick = tick;
         self.world.run_schedule(phase::Decide);
         self.world.run_schedule(phase::Simulate);
         self.world.run_schedule(phase::Collide);
         self.world.run_schedule(phase::Gameplay);
         self.world.run_schedule(phase::SyncPhase);
         apply_state_transition(&mut self.world);
+    }
+
+    pub fn add_plugin(&mut self, plugin: impl Plugin) -> &mut Self {
+        plugin.build(self);
+        self
     }
 
     /// Runs Startup phase, once

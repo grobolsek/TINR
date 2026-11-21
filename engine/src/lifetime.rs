@@ -2,6 +2,7 @@
 
 use bevy_ecs::prelude::*;
 
+use crate::app::{App, Plugin, phase};
 use crate::time::Time;
 
 /// Seconds left before the entity is despawned.
@@ -29,5 +30,13 @@ pub fn tick_lifetimes(
         if life.remaining <= 0.0 {
             commands.entity(entity).despawn();
         }
+    }
+}
+
+pub struct LifetimePlugin;
+
+impl Plugin for LifetimePlugin {
+    fn build(&self, app: &mut App) {
+        app.add_systems(phase::Gameplay, tick_lifetimes);
     }
 }

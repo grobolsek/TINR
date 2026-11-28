@@ -62,7 +62,7 @@ fn assign_seq(mut world: DeferredWorld, ctx: HookContext) {
 /// A fingerprint of every position, in Seq order. Two runs that agree on it
 /// agree on where everything is, to the last bit.
 pub fn checksum(world: &mut World) -> u64 {
-    use crate::transform::Transform;
+    use crate::scene::transform::Transform;
     let mut q = world.query::<(&Seq, &Transform)>();
     let mut hash: u64 = 0xcbf29ce484222325; // FNV-1a
     for (seq, t) in q.iter(world).sort::<&Seq>() {

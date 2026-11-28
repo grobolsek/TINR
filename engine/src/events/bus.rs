@@ -9,8 +9,8 @@ use std::sync::Arc;
 use bevy_ecs::prelude::*;
 use bevy_ecs::relationship::Relationship;
 
-use crate::log::{Log, label};
-use crate::value::Value;
+use crate::data::value::Value;
+use crate::runtime::log::{Log, label};
 
 pub type EventId = u64;
 

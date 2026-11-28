@@ -3,44 +3,39 @@
 /// The engine's name, used by the game's window title.
 pub const NAME: &str = "FRI the ninja";
 
-pub mod app;
-pub mod determinism;
+pub mod data;
 pub mod events;
+pub mod graphics;
 pub mod input;
-pub mod lifetime;
-pub mod log;
-pub mod relations;
-pub mod render;
-pub mod state;
-pub mod time;
-pub mod transform;
-pub mod value;
+pub mod physics;
+pub mod runtime;
+pub mod scene;
 
 /// Every engine plugin, in the order they should be added.
 pub struct DefaultPlugins;
 
-impl app::Plugin for DefaultPlugins {
-    fn build(&self, app: &mut app::App) {
-        app.add_plugin(transform::TransformPlugin);
-        app.add_plugin(lifetime::LifetimePlugin);
-        app.add_plugin(relations::RelationsPlugin);
+impl runtime::app::Plugin for DefaultPlugins {
+    fn build(&self, app: &mut runtime::app::App) {
+        app.add_plugin(scene::transform::TransformPlugin);
+        app.add_plugin(scene::lifetime::LifetimePlugin);
+        app.add_plugin(scene::relations::RelationsPlugin);
     }
 }
 
 /// `use tinr_engine::prelude::*;` brings in what game code uses most.
 pub mod prelude {
-    pub use crate::app::{App, Plugin, phase};
-    pub use crate::determinism::{Rng, Seq};
-    pub use crate::events::{EventBus, FireExt, GameEvent, fire};
-    pub use crate::input::RawInput;
-    pub use crate::lifetime::Lifetime;
-    pub use crate::log::{Log, label};
-    pub use crate::relations::{Instigated, Instigator, OwnedBy, Owns};
-    pub use crate::render::{Shape, Sprite};
-    pub use crate::state::{AppState, OnEnter, OnExit, in_state};
-    pub use crate::time::Time;
-    pub use crate::transform::{GlobalTransform, Spin, Transform, Velocity};
-    pub use crate::value::Value;
+    pub use crate::data::value::Value;
+    pub use crate::events::bus::{EventBus, FireExt, GameEvent, fire};
+    pub use crate::graphics::sprite::{Shape, Sprite};
+    pub use crate::input::raw::RawInput;
+    pub use crate::runtime::app::{App, Plugin, phase};
+    pub use crate::runtime::determinism::{Rng, Seq};
+    pub use crate::runtime::log::{Log, label};
+    pub use crate::runtime::state::{AppState, OnEnter, OnExit, in_state};
+    pub use crate::runtime::time::Time;
+    pub use crate::scene::lifetime::Lifetime;
+    pub use crate::scene::relations::{Instigated, Instigator, OwnedBy, Owns};
+    pub use crate::scene::transform::{GlobalTransform, Spin, Transform, Velocity};
     pub use crate::{DefaultPlugins, Vec2};
     pub use bevy_ecs::prelude::*;
 }

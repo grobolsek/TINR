@@ -1,15 +1,15 @@
 //! The App owns the World and runs the phases.
 
-use crate::input::RawInput;
-use crate::state::{AppState, apply_state_transition};
+use crate::input::raw::RawInput;
+use crate::runtime::state::{AppState, apply_state_transition};
 use bevy_ecs::prelude::*;
 use bevy_ecs::schedule::{ScheduleLabel, SingleThreadedExecutor};
 use bevy_ecs::system::ScheduleSystem;
 
-use crate::determinism::{Rng, SeqCounter};
-use crate::events::EventBus;
-use crate::log::Log;
-use crate::time::Time;
+use crate::events::bus::EventBus;
+use crate::runtime::determinism::{Rng, SeqCounter};
+use crate::runtime::log::Log;
+use crate::runtime::time::Time;
 
 /// One schedule per phase of the frame. A system belongs to exactly one phase.
 pub mod phase {

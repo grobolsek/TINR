@@ -1,8 +1,8 @@
 //! Part 1: the basic engine, tested from the outside like a game would use it.
 
 use bevy_ecs::prelude::*;
-use tinr_engine::lifetime::{Lifetime, tick_lifetimes};
-use tinr_engine::time::Time;
+use tinr_engine::runtime::time::Time;
+use tinr_engine::scene::lifetime::{Lifetime, tick_lifetimes};
 
 #[test]
 fn world_holds_time() {
@@ -26,7 +26,7 @@ fn world_holds_time() {
 
 #[test]
 fn entities_are_rows_and_queries_pick_columns() {
-    use tinr_engine::transform::{Transform, Velocity};
+    use tinr_engine::scene::transform::{Transform, Velocity};
 
     let mut world = World::new();
     let player = world.spawn((Transform::at(0.0, 0.0), Velocity::new(100.0, 0.0))).id();
@@ -50,7 +50,7 @@ fn entities_are_rows_and_queries_pick_columns() {
 
 #[test]
 fn a_schedule_runs_systems_in_order() {
-    use tinr_engine::transform::{Transform, Velocity, integrate};
+    use tinr_engine::scene::transform::{Transform, Velocity, integrate};
 
     #[derive(Resource, Default)]
     struct Log(Vec<String>);
@@ -80,8 +80,8 @@ fn a_schedule_runs_systems_in_order() {
 
 #[test]
 fn the_app_runs_one_phase_at_a_time() {
-    use tinr_engine::app::{App, phase};
-    use tinr_engine::transform::{Transform, Velocity, integrate};
+    use tinr_engine::runtime::app::{App, phase};
+    use tinr_engine::scene::transform::{Transform, Velocity, integrate};
 
     let mut app = App::new(60);
     app.add_systems(phase::Simulate, integrate);
@@ -96,7 +96,7 @@ fn the_app_runs_one_phase_at_a_time() {
 
 #[test]
 fn frames_at_144_fps_run_a_tick_every_second_or_third_frame() {
-    use tinr_engine::app::App;
+    use tinr_engine::runtime::app::App;
 
     let mut app = App::new(60);
     let mut ticks = Vec::new();
@@ -111,7 +111,7 @@ fn frames_at_144_fps_run_a_tick_every_second_or_third_frame() {
 
 #[test]
 fn a_long_freeze_runs_at_most_five_ticks_and_pause_runs_none() {
-    use tinr_engine::app::App;
+    use tinr_engine::runtime::app::App;
 
     let mut app = App::new(60);
     assert_eq!(app.frame(3.0), 5); // 3 s would be 180 ticks; capped to 0.25 s, then to 5
@@ -124,8 +124,8 @@ fn a_long_freeze_runs_at_most_five_ticks_and_pause_runs_none() {
 
 #[test]
 fn every_transform_gets_a_previous_position_for_drawing() {
-    use tinr_engine::app::App;
-    use tinr_engine::transform::{PrevGlobal, Transform, TransformPlugin, Velocity};
+    use tinr_engine::runtime::app::App;
+    use tinr_engine::scene::transform::{PrevGlobal, Transform, TransformPlugin, Velocity};
 
     let mut app = App::new(60);
     app.add_plugin(TransformPlugin);
@@ -142,8 +142,8 @@ fn every_transform_gets_a_previous_position_for_drawing() {
 
 #[test]
 fn structural_changes_wait_for_a_sync_point() {
-    use tinr_engine::app::{App, phase};
-    use tinr_engine::lifetime::Lifetime;
+    use tinr_engine::runtime::app::{App, phase};
+    use tinr_engine::scene::lifetime::Lifetime;
 
     #[derive(Resource, Default)]
     struct Seen(Vec<usize>);
@@ -172,8 +172,8 @@ fn structural_changes_wait_for_a_sync_point() {
 
 #[test]
 fn lifetimes_despawn_through_commands() {
-    use tinr_engine::app::{App, phase};
-    use tinr_engine::lifetime::{Lifetime, tick_lifetimes};
+    use tinr_engine::runtime::app::{App, phase};
+    use tinr_engine::scene::lifetime::{Lifetime, tick_lifetimes};
 
     let mut app = App::new(60);
     app.add_systems(phase::Gameplay, tick_lifetimes);
@@ -188,7 +188,7 @@ fn lifetimes_despawn_through_commands() {
 
 #[test]
 fn the_same_seed_gives_the_same_numbers() {
-    use tinr_engine::determinism::Rng;
+    use tinr_engine::runtime::determinism::Rng;
 
     let draws = |seed| {
         let mut rng = Rng::new(seed);
@@ -200,9 +200,9 @@ fn the_same_seed_gives_the_same_numbers() {
 
 #[test]
 fn seq_is_spawn_order_even_when_bevy_reuses_slots() {
-    use tinr_engine::app::App;
-    use tinr_engine::determinism::Seq;
-    use tinr_engine::transform::Transform;
+    use tinr_engine::runtime::app::App;
+    use tinr_engine::runtime::determinism::Seq;
+    use tinr_engine::scene::transform::Transform;
 
     let mut app = App::new(60);
     let a = app.world.spawn(Transform::at(1.0, 0.0)).id();
@@ -219,9 +219,9 @@ fn seq_is_spawn_order_even_when_bevy_reuses_slots() {
 
 #[test]
 fn two_runs_with_the_same_seed_end_identical() {
-    use tinr_engine::app::{App, phase};
-    use tinr_engine::determinism::{Rng, checksum};
-    use tinr_engine::transform::{Transform, Velocity, integrate};
+    use tinr_engine::runtime::app::{App, phase};
+    use tinr_engine::runtime::determinism::{Rng, checksum};
+    use tinr_engine::scene::transform::{Transform, Velocity, integrate};
 
     fn spawn_random(mut rng: ResMut<Rng>, mut commands: Commands) {
         let v = tinr_engine::Vec2::new(rng.range_f32(-100.0, 100.0), rng.range_f32(-100.0, 100.0));
@@ -242,8 +242,8 @@ fn two_runs_with_the_same_seed_end_identical() {
 
 #[test]
 fn states_gate_systems_and_run_enter_and_exit_once() {
-    use tinr_engine::app::{App, phase};
-    use tinr_engine::state::{AppState, OnEnter, OnExit, in_state};
+    use tinr_engine::runtime::app::{App, phase};
+    use tinr_engine::runtime::state::{AppState, OnEnter, OnExit, in_state};
 
     #[derive(Resource, Default)]
     struct Log(Vec<String>);

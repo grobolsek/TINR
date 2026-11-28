@@ -2,8 +2,8 @@
 
 use bevy_ecs::prelude::*;
 
-use crate::app::{App, Plugin, phase};
-use crate::time::Time;
+use crate::runtime::app::{App, Plugin, phase};
+use crate::runtime::time::Time;
 
 /// Seconds left before the entity is despawned.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]

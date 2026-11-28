@@ -1,9 +1,9 @@
 //! Part 2: names and the log, relationships, the hierarchy and the event bus.
 
-use tinr_engine::log::Level;
 use tinr_engine::prelude::*;
-use tinr_engine::relations::RelationsPlugin;
-use tinr_engine::transform::TransformPlugin;
+use tinr_engine::runtime::log::Level;
+use tinr_engine::scene::relations::RelationsPlugin;
+use tinr_engine::scene::transform::TransformPlugin;
 
 #[test]
 fn the_log_stamps_each_line_with_the_tick() {

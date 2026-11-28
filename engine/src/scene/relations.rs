@@ -12,8 +12,8 @@ use bevy_ecs::lifecycle::Insert;
 use bevy_ecs::prelude::*;
 use bevy_ecs::relationship::Relationship;
 
-use crate::app::{App, Plugin};
-use crate::log::{Log, label_with};
+use crate::runtime::app::{App, Plugin};
+use crate::runtime::log::{Log, label_with};
 
 /// This entity belongs to another: a minion to its boss, a turret to its ship.
 /// Despawning the owner despawns everything it owns.

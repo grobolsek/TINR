@@ -4,9 +4,9 @@
 use bevy_ecs::prelude::*;
 
 use crate::Vec2;
-use crate::app::{App, Plugin, phase};
-use crate::determinism::Seq;
-use crate::time::Time;
+use crate::runtime::app::{App, Plugin, phase};
+use crate::runtime::determinism::Seq;
+use crate::runtime::time::Time;
 
 /// Position, rotation and size, relative to the ChildOf parent if there is one.
 /// Every Transform automatically gets a GlobalTransform, a PrevGlobal and a Seq

@@ -2,15 +2,15 @@
 //! Swapping Macroquad for something else touches only this crate.
 
 use macroquad::prelude::*;
-use tinr_engine::app::{App, phase};
 use tinr_engine::bevy_ecs::prelude::*;
 use tinr_engine::bevy_ecs::resource::IsResource;
-use tinr_engine::determinism::checksum;
-use tinr_engine::input::RawInput;
-use tinr_engine::log::Log;
-use tinr_engine::render::{Shape, Sprite};
-use tinr_engine::time::Time;
-use tinr_engine::transform::{GlobalTransform, PrevGlobal};
+use tinr_engine::graphics::sprite::{Shape, Sprite};
+use tinr_engine::input::raw::RawInput;
+use tinr_engine::runtime::app::{App, phase};
+use tinr_engine::runtime::determinism::checksum;
+use tinr_engine::runtime::log::Log;
+use tinr_engine::runtime::time::Time;
+use tinr_engine::scene::transform::{GlobalTransform, PrevGlobal};
 
 pub struct Config {
     pub title: String,

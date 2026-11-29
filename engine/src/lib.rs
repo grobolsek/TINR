@@ -19,6 +19,7 @@ impl runtime::app::Plugin for DefaultPlugins {
         app.add_plugin(scene::transform::TransformPlugin);
         app.add_plugin(scene::lifetime::LifetimePlugin);
         app.add_plugin(scene::relations::RelationsPlugin);
+        app.add_plugin(physics::plugin::PhysicsPlugin);
     }
 }
 
@@ -26,8 +27,12 @@ impl runtime::app::Plugin for DefaultPlugins {
 pub mod prelude {
     pub use crate::data::value::Value;
     pub use crate::events::bus::{EventBus, FireExt, GameEvent, fire};
+    pub use crate::graphics::debug::DebugDraw;
     pub use crate::graphics::sprite::{Shape, Sprite};
     pub use crate::input::raw::RawInput;
+    pub use crate::physics::collision::collider::{Body, Collider};
+    pub use crate::physics::collision::grounded::Grounded;
+    pub use crate::physics::movement::Gravity;
     pub use crate::runtime::app::{App, Plugin, phase};
     pub use crate::runtime::determinism::{Rng, Seq};
     pub use crate::runtime::log::{Log, label};

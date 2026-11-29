@@ -4,8 +4,10 @@
 use macroquad::prelude::*;
 use tinr_engine::bevy_ecs::prelude::*;
 use tinr_engine::bevy_ecs::resource::IsResource;
+use tinr_engine::graphics::debug::DebugDraw;
 use tinr_engine::graphics::sprite::{Shape, Sprite};
 use tinr_engine::input::raw::RawInput;
+use tinr_engine::physics::collision::collider::{Body, Collider, WorldShape};
 use tinr_engine::runtime::app::{App, phase};
 use tinr_engine::runtime::determinism::checksum;
 use tinr_engine::runtime::log::Log;
@@ -44,7 +46,9 @@ pub fn run(config: Config, setup: impl FnOnce(&mut App) + 'static) {
     macroquad::Window::from_config(conf, async move {
         let mut app = App::with_seed(fixed_hz, args.seed);
         app.world.resource_mut::<Log>().echo = true; // errors show up in the terminal
-        app.add_systems(phase::Render, draw_sprites);
+        app.world.init_resource::<DebugDraw>();
+        app.add_systems(phase::Update, toggle_debug);
+        app.add_systems(phase::Render, (draw_sprites, draw_hitboxes).chain());
         setup(&mut app);
 
         let mut frames = 0;
@@ -149,6 +153,56 @@ fn draw_sprites(time: Res<Time>, sprites: Query<(&GlobalTransform, &PrevGlobal, 
                 // offset (0.5, 0.5): p is the center, and the rect turns around it.
                 let params = DrawRectangleParams { offset: vec2(0.5, 0.5), rotation: t.rot, color };
                 draw_rectangle_ex(p.x, p.y, s.x, s.y, params);
+            }
+        }
+    }
+}
+
+/// F3 shows or hides the hitboxes.
+fn toggle_debug(input: Res<RawInput>, mut debug: ResMut<DebugDraw>) {
+    if input.just_pressed("f3") {
+        debug.hitboxes = !debug.hitboxes;
+    }
+}
+
+/// Collider outlines on top of the sprites, interpolated the same way, so they
+/// line up with what is drawn. Green: bodies; cyan: no Body (reports only);
+/// yellow: sensors. A plane is a long line with a short tick along its normal.
+fn draw_hitboxes(
+    debug: Res<DebugDraw>,
+    time: Res<Time>,
+    colliders: Query<(&GlobalTransform, &PrevGlobal, &Collider, Option<&Body>)>,
+) {
+    if !debug.hitboxes {
+        return;
+    }
+    let center = vec2(screen_width(), screen_height()) / 2.0;
+    let alpha = time.alpha as f32;
+    for (global, prev, collider, body) in &colliders {
+        let t = prev.0.unwrap_or(*global).lerp(global, alpha);
+        let color = match (collider.sensor, body) {
+            (true, _) => YELLOW,
+            (false, Some(_)) => GREEN,
+            (false, None) => SKYBLUE,
+        };
+        match collider.shape.place(&t) {
+            WorldShape::Circle(c) => {
+                let p = c.center + center;
+                draw_circle_lines(p.x, p.y, c.radius, 1.5, color);
+            }
+            WorldShape::Rect(r) => {
+                let corners = r.corners().map(|c| c + center);
+                for i in 0..4 {
+                    let (a, b) = (corners[i], corners[(i + 1) % 4]);
+                    draw_line(a.x, a.y, b.x, b.y, 1.5, color);
+                }
+            }
+            WorldShape::Plane(p) => {
+                let at = p.point + center;
+                let along = p.normal.perp() * 10_000.0;
+                let (a, b, tick) = (at - along, at + along, at + p.normal * 16.0);
+                draw_line(a.x, a.y, b.x, b.y, 1.5, color);
+                draw_line(at.x, at.y, tick.x, tick.y, 1.5, color);
             }
         }
     }

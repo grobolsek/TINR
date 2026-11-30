@@ -1,0 +1,8 @@
+# Which keys trigger which action. Key names are lowercase:
+# a-z, space, left, right, up, down, f1-f12, mouse_left, mouse_right.
+bindings:
+  move_left:  [a, left]
+  move_right: [d, right]
+  jump:       [w, up, space]
+  fast_fall:  [s, down]
+  drag:       [mouse_left]

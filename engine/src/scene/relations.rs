@@ -74,11 +74,15 @@ fn short_name<T>() -> &'static str {
     full.rsplit("::").next().unwrap_or(full)
 }
 
-/// Keeps the engine's acyclic relationships, ChildOf and OwnedBy, free of loops.
+/// Keeps the engine's acyclic relationships, ChildOf and OwnedBy, free of loops,
+/// and lets data files name the engine's relationships.
 pub struct RelationsPlugin;
 
 impl Plugin for RelationsPlugin {
     fn build(&self, app: &mut App) {
+        app.register_relation::<ChildOf>("ChildOf");
+        app.register_relation::<OwnedBy>("OwnedBy");
+        app.register_relation::<Instigator>("Instigator");
         app.world.add_observer(no_cycles::<ChildOf>);
         app.world.add_observer(no_cycles::<OwnedBy>);
     }

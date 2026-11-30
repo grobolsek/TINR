@@ -12,6 +12,7 @@ use tinr_engine::runtime::app::{App, phase};
 use tinr_engine::runtime::determinism::checksum;
 use tinr_engine::runtime::log::Log;
 use tinr_engine::runtime::time::Time;
+use tinr_engine::scene::level::check_all;
 use tinr_engine::scene::transform::{GlobalTransform, PrevGlobal};
 
 pub struct Config {
@@ -28,11 +29,17 @@ impl Default for Config {
 
 /// Opens a window, builds the App with `setup`, and runs one `app.frame()` per screen frame.
 //
-/// `--screenshot out.png` saves the last frame, `--seed S` seeds the Rng,
-/// `--headless` runs without a window and prints a summary.
+/// `--frames N` stops after N frames of exactly 1/60 s, `--screenshot out.png`
+/// saves the last frame, `--seed S` seeds the Rng, `--headless` runs without a
+/// window and prints a summary, `--check` only checks the data files.
+/// `--keys "d@1-60 space@30"` holds D during frames 1 to 60 and presses Space at
+/// frame 30; `--aim x,y` puts the mouse at that point.
 pub fn run(config: Config, setup: impl FnOnce(&mut App) + 'static) {
     let Config { title, window_size: (w, h), fixed_hz } = config;
     let args = Args::parse();
+    if args.check {
+        return check(setup);
+    }
     if args.headless {
         return run_headless(&args, setup);
     }
@@ -50,12 +57,14 @@ pub fn run(config: Config, setup: impl FnOnce(&mut App) + 'static) {
         app.add_systems(phase::Update, toggle_debug);
         app.add_systems(phase::Render, (draw_sprites, draw_hitboxes).chain());
         setup(&mut app);
+        report_data_errors(&mut app.world);
 
         let mut frames = 0;
 
         loop {
             let dt = if args.frames.is_some() { 1.0 / 60.0 } else { get_frame_time() as f64 };
             read_input(&mut app.world);
+            apply_script(&mut app.world, &args, frames + 1);
             app.frame(dt);
             frames += 1;
             if Some(frames) == args.frames {
@@ -97,8 +106,11 @@ fn run_headless(args: &Args, setup: impl FnOnce(&mut App)) {
     let mut app = App::with_seed(60, args.seed);
     app.world.resource_mut::<Log>().echo = true;
     setup(&mut app);
+    report_data_errors(&mut app.world);
     let frames = args.frames.unwrap_or(600);
-    for _ in 0..frames {
+    for frame in 1..=frames {
+        *app.world.resource_mut::<RawInput>() = RawInput::default();
+        apply_script(&mut app.world, args, frame);
         app.frame(1.0 / 60.0);
     }
     let ticks = app.world.resource::<Time>().tick;
@@ -112,11 +124,74 @@ fn run_headless(args: &Args, setup: impl FnOnce(&mut App)) {
     println!("{frames} frames, {ticks} ticks, {entities} entities, checksum {sum:016x}");
 }
 
+/// Checks every data file before the first frame, so a mistake shows up in the
+/// log (and the terminal) at startup, not when the game first needs that file.
+fn report_data_errors(world: &mut World) {
+    let (_, errors) = check_all(world);
+    for e in errors {
+        world.resource_mut::<Log>().error(e.to_string());
+    }
+}
+
+/// `--check`: check the data files and exit, with exit code 1 if anything is wrong.
+fn check(setup: impl FnOnce(&mut App)) {
+    let mut app = App::new(60);
+    setup(&mut app);
+    let (checked, errors) = check_all(&mut app.world);
+    for e in &errors {
+        println!("{e}");
+    }
+    let plural = if errors.len() == 1 { "" } else { "s" };
+    println!("{checked} files checked, {} mistake{plural}", errors.len());
+    if !errors.is_empty() {
+        std::process::exit(1);
+    }
+}
+
+/// Scripted input on top of the real input, for demos, screenshots and replays
+/// by hand. Frames count from 1.
+fn apply_script(world: &mut World, args: &Args, frame: u32) {
+    let mut input = world.resource_mut::<RawInput>();
+    for k in &args.keys {
+        if (k.from..=k.to).contains(&frame) {
+            input.down.insert(k.key.clone());
+        }
+        if k.from == frame {
+            input.pressed.insert(k.key.clone());
+        }
+    }
+    if let Some(aim) = args.aim {
+        input.mouse = aim;
+    }
+}
+
+/// One `--keys` entry: "space@30" is pressed at frame 30, "d@1-60" held from 1 to 60.
+struct ScriptedKey {
+    key: String,
+    from: u32,
+    to: u32,
+}
+
+fn parse_keys(text: &str) -> Vec<ScriptedKey> {
+    let parse = |item: &str| {
+        let (key, frames) = item.split_once('@')?;
+        let (from, to) = match frames.split_once('-') {
+            Some((a, b)) => (a.parse().ok()?, b.parse().ok()?),
+            None => (frames.parse().ok()?, frames.parse().ok()?),
+        };
+        Some(ScriptedKey { key: key.to_string(), from, to })
+    };
+    text.split_whitespace().filter_map(parse).collect()
+}
+
 struct Args {
     frames: Option<u32>,
     screenshot: Option<String>,
     seed: u64,
     headless: bool,
+    check: bool,
+    keys: Vec<ScriptedKey>,
+    aim: Option<Vec2>,
 }
 
 impl Args {
@@ -129,6 +204,12 @@ impl Args {
             screenshot: value("--screenshot"),
             seed: value("--seed").and_then(|v| v.parse().ok()).unwrap_or(1),
             headless: args.iter().any(|a| a == "--headless"),
+            check: args.iter().any(|a| a == "--check"),
+            keys: value("--keys").map(|v| parse_keys(&v)).unwrap_or_default(),
+            aim: value("--aim").and_then(|v| {
+                let (x, y) = v.split_once(',')?;
+                Some(vec2(x.parse().ok()?, y.parse().ok()?))
+            }),
         }
     }
 }

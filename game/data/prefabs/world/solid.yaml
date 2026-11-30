@@ -1,0 +1,5 @@
+# The start of everything that stands still. What extends it adds a Collider.
+name: solid
+components:
+  Transform: {}
+  Body: {static: true}

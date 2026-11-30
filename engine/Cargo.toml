@@ -7,3 +7,5 @@ edition.workspace = true
 bevy_ecs.workspace = true
 glam.workspace = true
 rand_chacha.workspace = true
+saphyr.workspace = true
+serde.workspace = true

@@ -13,10 +13,17 @@ tinr_engine = { path = "engine" }
 tinr_platform = { path = "platform" }
 macroquad = "=0.4.16"
 rand_chacha = "=0.10.0"
-glam = "0.27"
+# "serde": a Vec2 can be read from data as [x, y].
+glam = { version = "0.27", features = ["serde"] }
 
 # Only the ECS from Bevy; "std" without the optional extras (reflection, multithreading).
 bevy_ecs = { version = "=0.20.1", default-features = false, features = ["std"] }
+
+# YAML with the line and column of every value, for errors that point at the file.
+saphyr = "=0.3.3"
+
+# Reads Rust types from that data: #[derive(Deserialize)].
+serde = { version = "1.0.229", features = ["derive"] }
 
 # bevy_ecs and Macroquad are slow when unoptimized; optimize dependencies even in debug builds.
 # Your own crates stay fast to compile.

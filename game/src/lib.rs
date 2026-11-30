@@ -1,148 +1,127 @@
 //! The game: everything specific to this game lives here, as one plugin.
 //!
-//! A small platformer room: a floor and two walls (planes), a box on the floor
-//! a little lower than the highest jump, and a floating platform you can reach
-//! from the top of the box. The player is a rectangle: A / D run, W or Space
-//! jump, S falls faster. The circle can still be dragged with the mouse.
+//! A small platformer room. What is in it is data: game/data/levels/room.yaml
+//! and game/data/prefabs; the keys are in game/data/input.yaml. Save a change to
+//! any of them while the game runs and the room restarts with it. The rules (how
+//! the player runs and jumps, how the circle is dragged) are Rust, below.
 
+use std::path::PathBuf;
+
+use serde::Deserialize;
+use tinr_engine::input::actions::player_intent;
 use tinr_engine::prelude::*;
 
 /// Pull down, in pixels per second².
 pub const GRAVITY: f32 = 1800.0;
 /// The fastest anything falls, in pixels per second.
 pub const MAX_FALL: f32 = 900.0;
-/// Top running speed, in pixels per second.
-pub const RUN_SPEED: f32 = 260.0;
-/// How fast the player reaches (or loses) running speed, on the ground and in the air.
-pub const GROUND_ACCEL: f32 = 2400.0;
-pub const AIR_ACCEL: f32 = 1400.0;
-/// Upward speed at the start of a jump. The highest jump is about
-/// JUMP_SPEED² / (2 · GRAVITY) = 136 px (a few less with fixed ticks).
-pub const JUMP_SPEED: f32 = 700.0;
-/// A jump pressed this long before landing still happens, in seconds.
-pub const JUMP_BUFFER: f32 = 0.1;
-/// Extra pull down while S is held in the air, in pixels per second².
-pub const FAST_FALL: f32 = 2400.0;
-
-/// The room, in world coordinates (the window is 800 x 600, origin in the middle).
-pub const FLOOR_Y: f32 = 260.0;
-pub const WALL_X: f32 = 380.0;
-/// The player's size.
-pub const PLAYER_SIZE: Vec2 = Vec2::new(24.0, 40.0);
-/// The box on the floor: a little lower than the highest jump.
-pub const BOX_HEIGHT: f32 = 120.0;
-pub const BOX_X: f32 = 150.0;
 
 pub struct GamePlugin;
 
 impl Plugin for GamePlugin {
     fn build(&self, app: &mut App) {
+        app.world.insert_resource(Assets::new(data_folder()));
         app.world.insert_resource(Gravity::down(GRAVITY).with_max_fall(MAX_FALL));
-        app.add_systems(phase::Startup, spawn_level);
-        app.add_systems(phase::First, buffer_jump);
-        app.add_systems(phase::Decide, (drag, move_player));
         app.world.insert_resource(DebugDraw { hitboxes: true });
+        app.register_component::<Player>("Player");
+        app.register_component::<Circle>("Circle");
+        app.add_systems(phase::Startup, start_room);
+        // After player_intent: a jump pressed this tick is already waiting.
+        app.add_systems(phase::Decide, (drag, move_player.after(player_intent)));
+
+        let mut bus = app.world.resource_mut::<EventBus>();
+        bus.observe("DataReloaded", restart_room);
+        bus.observe("Input.jump", buffer_jump);
     }
 }
 
 // ---- the level --------------------------------------------------------------
 
-/// The player. `jump_buffer` counts down a jump that was pressed but could not
-/// happen yet (in the air, or between two ticks).
-#[derive(Component, Debug, Default)]
-pub struct Player {
-    pub jump_buffer: f32,
+/// game/data, found from this crate's folder when it is compiled, so that
+/// `cargo run` works from any directory.
+pub fn data_folder() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data")
 }
 
-const STONE: [u8; 3] = [70, 74, 90];
-const WOOD: [u8; 3] = [150, 105, 60];
+/// On everything the level spawned, so that it can be cleared.
+#[derive(Component)]
+pub struct FromLevel;
 
-fn spawn_level(mut commands: Commands) {
-    // A plane only collides; what you see is a rectangle drawn just behind it.
-    let wall = |normal: Vec2| (Collider::plane(normal).with_layer("World"), Body::fixed());
-    commands
-        .spawn((Name::new("floor"), Transform::at(0.0, FLOOR_Y), wall(Vec2::NEG_Y)))
-        .with_child((Transform::at(0.0, 20.0), Sprite::rect(800.0, 40.0, STONE)));
-    commands
-        .spawn((Name::new("left wall"), Transform::at(-WALL_X, 0.0), wall(Vec2::X)))
-        .with_child((Transform::at(-10.0, 0.0), Sprite::rect(20.0, 600.0, STONE)));
-    commands
-        .spawn((Name::new("right wall"), Transform::at(WALL_X, 0.0), wall(Vec2::NEG_X)))
-        .with_child((Transform::at(10.0, 0.0), Sprite::rect(20.0, 600.0, STONE)));
-
-    commands.spawn((
-        Name::new("circle"),
-        Circle::default(),
-        Transform::default(),
-        Collider::circle(36.0).with_layer("World"),
-        Body::dynamic(3.0).with_gravity_scale(0.4).with_restitution(0.6),
-        Velocity::default(),
-        Sprite::circle(36.0, [250, 200, 70]),
-    ));
-
-    let box_size = Vec2::new(80.0, BOX_HEIGHT);
-    commands.spawn((
-        Name::new("box"),
-        Transform::at(BOX_X, FLOOR_Y - BOX_HEIGHT / 2.0),
-        Collider::rect(box_size.x, box_size.y).with_layer("World"),
-        Body::fixed(),
-        Sprite::rect(box_size.x, box_size.y, WOOD),
-    ));
-
-    // The floating platform: too high to reach from the floor, reachable from the box.
-    commands.spawn((
-        Name::new("platform"),
-        Transform::at(-60.0, 40.0),
-        Collider::rect(160.0, 20.0).with_layer("World"),
-        Body::fixed(),
-        Sprite::rect(160.0, 20.0, STONE),
-    ));
-
-    commands.spawn((
-        Name::new("player"),
-        Player::default(),
-        Transform::at(-250.0, 100.0),
-        Velocity::default(),
-        Collider::rect(PLAYER_SIZE.x, PLAYER_SIZE.y).with_layer("Player"),
-        Body::dynamic(1.0),
-        Grounded::default(),
-        Sprite::rect(PLAYER_SIZE.x, PLAYER_SIZE.y, [90, 200, 120]),
-    ));
-}
-
-/// Per frame (First): remember a jump press. Ticks don't line up with frames,
-/// so reading the press in Decide could miss it; this also lets a press just
-/// before landing count.
-fn buffer_jump(input: Res<RawInput>, mut players: Query<&mut Player>) {
-    if input.just_pressed("w") || input.just_pressed("space") {
-        for mut player in &mut players {
-            player.jump_buffer = JUMP_BUFFER;
+/// System (Startup): spawn the room from its level file.
+fn start_room(world: &mut World) {
+    match load_level(world, "room") {
+        Ok(spawned) => {
+            for e in spawned {
+                world.entity_mut(e).insert(FromLevel);
+            }
         }
+        Err(e) => world.resource_mut::<Log>().error(e.to_string()),
     }
 }
 
-/// Every tick (Decide): run towards the speed A / D ask for, jump if a jump is
-/// waiting and the player stands on something, fall faster while S is held.
+/// Handler for "DataReloaded": the room again, from the new data.
+fn restart_room(world: &mut World, _: &mut GameEvent) {
+    let spawned: Vec<Entity> =
+        world.query_filtered::<Entity, With<FromLevel>>().iter(world).collect();
+    for e in spawned {
+        world.despawn(e); // children too
+    }
+    start_room(world);
+}
+
+// ---- the player -------------------------------------------------------------
+
+/// How the player moves. Every number comes from prefabs/player.yaml; none has
+/// a default, so leaving one out is reported.
+#[derive(Component, Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Player {
+    /// Top running speed, in pixels per second.
+    pub run_speed: f32,
+    /// How fast it is reached (or lost), on the ground and in the air.
+    pub ground_accel: f32,
+    pub air_accel: f32,
+    /// Upward speed at the start of a jump. The highest jump is about
+    /// jump_speed² / (2 · GRAVITY) = 136 px (a few less with fixed ticks).
+    pub jump_speed: f32,
+    /// A jump pressed this long before landing still happens, in seconds.
+    pub jump_buffer: f32,
+    /// Extra pull down while fast_fall is held in the air, in pixels per second².
+    pub fast_fall: f32,
+    /// Counts down a jump that was pressed but could not happen yet. State, not
+    /// a setting, so it is not in data.
+    #[serde(skip)]
+    pub jump_left: f32,
+}
+
+/// Handler for "Input.jump": remember the press, so one just before landing counts.
+fn buffer_jump(world: &mut World, ev: &mut GameEvent) {
+    if let Some(mut player) = ev.target.and_then(|e| world.get_mut::<Player>(e)) {
+        player.jump_left = player.jump_buffer;
+    }
+}
+
+/// System (Decide): run towards the speed the Intent asks for, jump if a jump is
+/// waiting and the player stands on something, fall faster while fast_fall is held.
 fn move_player(
     time: Res<Time>,
-    input: Res<RawInput>,
-    mut players: Query<(&mut Player, &mut Velocity, &Grounded)>,
+    actions: Res<ActionState>,
+    mut players: Query<(&mut Player, &Intent, &mut Velocity, &Grounded)>,
 ) {
     let dt = time.dt as f32;
-    let dir = input.is_down("d") as i32 - input.is_down("a") as i32;
-    for (mut player, mut vel, grounded) in &mut players {
-        let accel = if grounded.on_ground { GROUND_ACCEL } else { AIR_ACCEL };
-        vel.v.x = move_towards(vel.v.x, dir as f32 * RUN_SPEED, accel * dt);
+    for (mut player, intent, mut vel, grounded) in &mut players {
+        let accel = if grounded.on_ground { player.ground_accel } else { player.air_accel };
+        vel.v.x = move_towards(vel.v.x, intent.dir.x * player.run_speed, accel * dt);
 
-        if player.jump_buffer > 0.0 && grounded.on_ground {
-            vel.v.y = -JUMP_SPEED;
-            player.jump_buffer = 0.0;
+        if player.jump_left > 0.0 && grounded.on_ground {
+            vel.v.y = -player.jump_speed;
+            player.jump_left = 0.0;
         } else {
-            player.jump_buffer = (player.jump_buffer - dt).max(0.0);
+            player.jump_left = (player.jump_left - dt).max(0.0);
         }
 
-        if !grounded.on_ground && input.is_down("s") {
-            vel.v.y += FAST_FALL * dt;
+        if !grounded.on_ground && actions.is_down("fast_fall") {
+            vel.v.y += player.fast_fall * dt;
         }
     }
 }
@@ -156,26 +135,28 @@ fn move_towards(from: f32, to: f32, step: f32) -> f32 {
 
 /// The circle you drag. `grab` is where the mouse holds it (circle position
 /// minus mouse position), or None when it is not being dragged.
-#[derive(Component, Default)]
+#[derive(Component, Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Circle {
+    #[serde(skip)]
     pub grab: Option<Vec2>,
 }
 
+/// System (Decide): the circle follows the mouse while the drag action is held.
 fn drag(
-    input: Res<RawInput>,
+    actions: Res<ActionState>,
     mut circles: Query<(&mut Circle, &mut Transform, &mut Velocity, &Sprite)>,
 ) {
-    let down = input.is_down("mouse_left");
     for (mut circle, mut t, mut vel, sprite) in &mut circles {
-        if !down {
+        if !actions.is_down("drag") {
             circle.grab = None;
             continue;
         }
-        if circle.grab.is_none() && t.pos.distance(input.mouse) <= sprite.radius * t.scale {
-            circle.grab = Some(t.pos - input.mouse);
+        if circle.grab.is_none() && t.pos.distance(actions.aim) <= sprite.radius * t.scale {
+            circle.grab = Some(t.pos - actions.aim);
         }
         if let Some(offset) = circle.grab {
-            t.pos = input.mouse + offset;
+            t.pos = actions.aim + offset;
             vel.v = Vec2::ZERO;
         }
     }

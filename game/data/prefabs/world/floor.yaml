@@ -1,0 +1,7 @@
+extends: world/solid
+name: floor
+components:
+  Collider: {shape: plane, normal: [0, -1], layer: World}
+children:
+  - prefab: world/stone
+    components: {Transform: {pos: [0, 20]}, Sprite: {size: [800, 40]}}

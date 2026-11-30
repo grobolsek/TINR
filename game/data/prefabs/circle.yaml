@@ -1,0 +1,9 @@
+# The ball you can drag with the mouse.
+name: circle
+components:
+  Transform: {}
+  Velocity: {}
+  Circle: {}
+  Collider: {shape: circle, radius: 36, layer: World}
+  Body: {mass: 3, gravity_scale: 0.4, restitution: 0.6}
+  Sprite: {shape: circle, radius: 36, color: [250, 200, 70]}

@@ -1,0 +1,7 @@
+extends: world/solid
+name: right wall
+components:
+  Collider: {shape: plane, normal: [-1, 0], layer: World}
+children:
+  - prefab: world/stone
+    components: {Transform: {pos: [10, 0]}, Sprite: {size: [20, 600]}}

@@ -1,0 +1,5 @@
+extends: world/solid
+name: platform
+components:
+  Collider: {shape: rect, size: [160, 20], layer: World}
+  Sprite: {shape: rect, size: [160, 20], color: [70, 74, 90]}

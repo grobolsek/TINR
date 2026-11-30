@@ -1,0 +1,5 @@
+# Only something to look at: the walls are planes, and a plane has no size to draw.
+name: stone
+components:
+  Transform: {}
+  Sprite: {shape: rect, size: [40, 40], color: [70, 74, 90]}

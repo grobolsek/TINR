@@ -1,12 +1,15 @@
 //! Entities that remove themselves after a while.
 
 use bevy_ecs::prelude::*;
+use serde::Deserialize;
 
 use crate::runtime::app::{App, Plugin, phase};
 use crate::runtime::time::Time;
 
 /// Seconds left before the entity is despawned.
-#[derive(Component, Debug, Clone, Copy, PartialEq)]
+/// No default: a Lifetime without a duration is a mistake, so data must give one.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Lifetime {
     pub remaining: f64,
 }
@@ -37,6 +40,7 @@ pub struct LifetimePlugin;
 
 impl Plugin for LifetimePlugin {
     fn build(&self, app: &mut App) {
+        app.register_component::<Lifetime>("Lifetime");
         app.add_systems(phase::Gameplay, tick_lifetimes);
     }
 }

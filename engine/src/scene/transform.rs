@@ -2,6 +2,7 @@
 //! ChildOf parent; GlobalTransform is where it ends up in the world.
 
 use bevy_ecs::prelude::*;
+use serde::Deserialize;
 
 use crate::Vec2;
 use crate::runtime::app::{App, Plugin, phase};
@@ -11,8 +12,9 @@ use crate::runtime::time::Time;
 /// Position, rotation and size, relative to the ChildOf parent if there is one.
 /// Every Transform automatically gets a GlobalTransform, a PrevGlobal and a Seq
 /// (its place in the stable order).
-#[derive(Component, Debug, Clone, Copy, PartialEq)]
+#[derive(Component, Debug, Clone, Copy, PartialEq, Deserialize)]
 #[require(GlobalTransform, PrevGlobal, Seq)]
+#[serde(default, deny_unknown_fields)]
 pub struct Transform {
     pub pos: Vec2,
     /// Radians; positive turns clockwise on screen, because y points down.
@@ -90,7 +92,8 @@ impl GlobalTransform {
 pub struct PrevGlobal(pub Option<GlobalTransform>);
 
 /// Units per second.
-#[derive(Component, Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Component, Debug, Clone, Copy, Default, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct Velocity {
     pub v: Vec2,
 }
@@ -102,7 +105,8 @@ impl Velocity {
 }
 
 /// Radians per second.
-#[derive(Component, Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Component, Debug, Clone, Copy, Default, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct Spin {
     pub speed: f32,
 }
@@ -161,6 +165,9 @@ pub struct TransformPlugin;
 
 impl Plugin for TransformPlugin {
     fn build(&self, app: &mut App) {
+        app.register_component::<Transform>("Transform");
+        app.register_component::<Velocity>("Velocity");
+        app.register_component::<Spin>("Spin");
         app.add_systems(phase::Decide, store_previous);
         app.add_systems(phase::Simulate, (integrate, propagate).chain());
         app.add_systems(phase::SyncPhase, propagate);

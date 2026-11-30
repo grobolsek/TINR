@@ -1,15 +1,20 @@
 //! The App owns the World and runs the phases.
 
-use crate::input::raw::RawInput;
-use crate::runtime::state::{AppState, apply_state_transition};
 use bevy_ecs::prelude::*;
+use bevy_ecs::relationship::Relationship;
 use bevy_ecs::schedule::{ScheduleLabel, SingleThreadedExecutor};
 use bevy_ecs::system::ScheduleSystem;
+use serde::de::DeserializeOwned;
 
+use crate::assets::server::Assets;
+use crate::data::registry::Registry;
 use crate::events::bus::EventBus;
+use crate::input::raw::RawInput;
 use crate::runtime::determinism::{Rng, SeqCounter};
 use crate::runtime::log::Log;
+use crate::runtime::state::{AppState, apply_state_transition};
 use crate::runtime::time::Time;
+use crate::scene::prefab::Prefabs;
 
 /// One schedule per phase of the frame. A system belongs to exactly one phase.
 pub mod phase {
@@ -77,6 +82,9 @@ impl App {
         world.init_resource::<RawInput>();
         world.init_resource::<Log>();
         world.init_resource::<EventBus>();
+        world.init_resource::<Registry>();
+        world.init_resource::<Assets>();
+        world.init_resource::<Prefabs>();
 
         add_phase(&mut world, phase::Startup);
         add_phase(&mut world, phase::First);
@@ -155,6 +163,21 @@ impl App {
         self.world.run_schedule(phase::Gameplay);
         self.world.run_schedule(phase::SyncPhase);
         apply_state_transition(&mut self.world);
+    }
+
+    /// Data files can now name this component: `app.register_component::<Velocity>("Velocity")`.
+    pub fn register_component<T: Component + Clone + DeserializeOwned>(
+        &mut self,
+        name: &str,
+    ) -> &mut Self {
+        self.world.resource_mut::<Registry>().component::<T>(name);
+        self
+    }
+
+    /// Data files can now name this relationship: `app.register_relation::<OwnedBy>("OwnedBy")`.
+    pub fn register_relation<R: Relationship>(&mut self, name: &str) -> &mut Self {
+        self.world.resource_mut::<Registry>().relation::<R>(name);
+        self
     }
 
     pub fn add_plugin(&mut self, plugin: impl Plugin) -> &mut Self {

@@ -1,10 +1,11 @@
-//! PhysicsPlugin: adds the physics systems to the Collide phase.
+//! PhysicsPlugin: the physics components for data files, and the physics systems.
 
 use bevy_ecs::prelude::*;
 
 use super::collision::broad_phase::{BroadPhase, rebuild};
 use super::collision::collide::{Contacts, collide};
-use super::collision::grounded::update_grounded;
+use super::collision::collider::{Body, Collider};
+use super::collision::grounded::{Grounded, update_grounded};
 use super::movement::{Gravity, apply_gravity};
 use crate::runtime::app::{App, Plugin, phase};
 use crate::scene::transform::{integrate, propagate};
@@ -16,6 +17,9 @@ pub struct PhysicsPlugin;
 
 impl Plugin for PhysicsPlugin {
     fn build(&self, app: &mut App) {
+        app.register_component::<Collider>("Collider");
+        app.register_component::<Body>("Body");
+        app.register_component::<Grounded>("Grounded");
         app.world.init_resource::<BroadPhase>();
         app.world.init_resource::<Contacts>();
         app.world.init_resource::<Gravity>();

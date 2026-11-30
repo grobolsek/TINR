@@ -1,0 +1,17 @@
+name: player
+components:
+  Transform: {}
+  Velocity: {}
+  PlayerControlled: {}
+  Intent: {}
+  Player:
+    run_speed: 260       # top speed, pixels per second
+    ground_accel: 2400   # how fast it is reached (and lost) on the ground
+    air_accel: 1400      # and in the air
+    jump_speed: 700      # upward speed at the start of a jump
+    jump_buffer: 0.1     # a jump pressed this many seconds before landing still happens
+    fast_fall: 2400      # extra pull down while fast_fall is held in the air
+  Grounded: {}
+  Collider: {shape: rect, size: [24, 40], layer: Player}
+  Body: {}
+  Sprite: {shape: rect, size: [24, 40], color: [90, 200, 120]}

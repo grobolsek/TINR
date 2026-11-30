@@ -4,6 +4,7 @@
 //! its GlobalTransform when it is tested (R3: nothing world-space is stored).
 
 use bevy_ecs::prelude::*;
+use serde::Deserialize;
 
 use crate::Vec2;
 use crate::scene::transform::{GlobalTransform, Transform};
@@ -46,8 +47,10 @@ impl ColliderShape {
 
 /// Something that touches other colliders. An entity without a Collider never
 /// collides. Requiring Transform means a collider always has a position.
-#[derive(Component, Debug, Clone, PartialEq)]
+/// In data it is written flat; see ColliderData.
+#[derive(Component, Debug, Clone, PartialEq, Deserialize)]
 #[require(Transform)]
+#[serde(try_from = "ColliderData")]
 pub struct Collider {
     pub shape: ColliderShape,
     /// What it is: "Ball", "Brick", "Wall"...
@@ -97,11 +100,80 @@ impl Collider {
     }
 }
 
+/// How a Collider is written in data: flat, so that a prefab that extends
+/// another can change one field (`Collider: {size: [80, 20]}`).
+///
+/// ```yaml
+/// Collider: {shape: circle, radius: 12, layer: Player}
+/// Collider: {shape: rect, size: [24, 40], mask: [World]}
+/// Collider: {shape: plane, normal: [0, -1], sensor: true}
+/// ```
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ColliderData {
+    shape: ShapeName,
+    radius: Option<f32>,
+    size: Option<Vec2>,
+    normal: Option<Vec2>,
+    layer: Option<String>,
+    mask: Option<Vec<String>>,
+    #[serde(default)]
+    sensor: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum ShapeName {
+    Circle,
+    Rect,
+    Plane,
+}
+
+/// Each shape needs its own field, and a size that can touch something.
+impl TryFrom<ColliderData> for Collider {
+    type Error = String;
+
+    fn try_from(data: ColliderData) -> Result<Self, String> {
+        let collider = match data.shape {
+            ShapeName::Circle => {
+                let radius = data.radius.ok_or("a circle needs 'radius'")?;
+                if radius <= 0.0 {
+                    return Err(format!("radius must be above 0, got {radius}"));
+                }
+                Collider::circle(radius)
+            }
+            ShapeName::Rect => {
+                let size = data.size.ok_or("a rect needs 'size'")?;
+                if size.min_element() <= 0.0 {
+                    return Err(format!("size must be above 0, got [{}, {}]", size.x, size.y));
+                }
+                Collider::rect(size.x, size.y)
+            }
+            ShapeName::Plane => {
+                let normal = data.normal.ok_or("a plane needs 'normal'")?;
+                if normal.try_normalize().is_none() {
+                    return Err("normal must not be [0, 0]".to_string());
+                }
+                Collider::plane(normal)
+            }
+        };
+        Ok(Collider {
+            layer: data.layer.unwrap_or(collider.layer),
+            mask: data.mask.unwrap_or(collider.mask),
+            sensor: data.sensor,
+            shape: collider.shape,
+        })
+    }
+}
+
 /// Collisions push this entity out of others. A collider without a Body only
 /// reports contacts. Children are never pushed: they move with their parent.
-#[derive(Component, Debug, Clone, Copy, PartialEq)]
+#[derive(Component, Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct Body {
     /// A static body never moves (walls, planes): as if its mass were infinite.
+    /// `static` in data (the word is taken in Rust).
+    #[serde(rename = "static")]
     pub is_static: bool,
     pub mass: f32,
     /// How much speed is kept after a hit: 0 slides along, 1 bounces fully.
@@ -110,6 +182,13 @@ pub struct Body {
     /// How strongly the Gravity resource pulls it: 1 normal, 0 floats, 2 falls
     /// twice as fast. Only bodies with a Velocity fall.
     pub gravity_scale: f32,
+}
+
+/// What `Body: {}` is in data: a body that moves, with mass 1.
+impl Default for Body {
+    fn default() -> Self {
+        Self::dynamic(1.0)
+    }
 }
 
 impl Body {

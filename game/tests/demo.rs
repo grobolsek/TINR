@@ -1,7 +1,15 @@
 //! The whole game, headless: engine plugins + game plugin, no window.
 
 use tinr_engine::prelude::*;
-use tinr_game::{BOX_HEIGHT, Circle, FLOOR_Y, GamePlugin, PLAYER_SIZE, Player, RUN_SPEED};
+use tinr_engine::runtime::determinism::checksum;
+use tinr_engine::scene::level::check_all;
+use tinr_game::{Circle, FromLevel, GamePlugin, Player};
+
+// What the data files say: levels/room.yaml, prefabs/player.yaml, world/box.yaml.
+const FLOOR_Y: f32 = 260.0;
+const BOX_HEIGHT: f32 = 120.0;
+const PLAYER_SIZE: Vec2 = Vec2::new(24.0, 40.0);
+const RUN_SPEED: f32 = 260.0;
 
 fn app() -> App {
     let mut app = App::new(60);
@@ -181,4 +189,38 @@ fn the_platform_is_reached_from_the_box_not_from_the_floor() {
     hold(&mut app, &["a"], 30);
     hold(&mut app, &[], 60);
     assert_eq!(player(&mut app).2.ground, Some(platform), "player at {}", player(&mut app).0);
+}
+
+// ---- the data -----------------------------------------------------------------
+
+#[test]
+fn the_game_data_has_no_mistakes() {
+    let mut app = App::new(60);
+    app.add_plugin(DefaultPlugins).add_plugin(GamePlugin);
+    let (checked, errors) = check_all(&mut app.world);
+    let errors: Vec<String> = errors.iter().map(|e| e.to_string()).collect();
+    assert_eq!(errors, Vec::<String>::new());
+    assert_eq!(checked, 11); // nine prefabs, the room and input.yaml
+}
+
+#[test]
+fn reloading_the_data_starts_the_room_again() {
+    let mut app = landed();
+    hold(&mut app, &["d"], 30);
+    fire(&mut app.world, GameEvent::new("DataReloaded"));
+    assert_eq!(player(&mut app).0, Vec2::new(-250.0, 100.0)); // back at the start
+    assert_eq!(app.world.query::<&FromLevel>().iter(&app.world).count(), 7);
+    hold(&mut app, &[], 90);
+    assert!(player(&mut app).2.on_ground); // and it plays on
+}
+
+#[test]
+fn same_input_same_game() {
+    let run = || {
+        let mut app = app();
+        hold(&mut app, &["d"], 60);
+        hold(&mut app, &["a", "space"], 60);
+        checksum(&mut app.world)
+    };
+    assert_eq!(run(), run());
 }

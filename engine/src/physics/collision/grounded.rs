@@ -2,6 +2,7 @@
 //! the contacts, after they are resolved.
 
 use bevy_ecs::prelude::*;
+use serde::Deserialize;
 
 use super::collide::Contacts;
 use super::collider::{Body, Collider};
@@ -14,13 +15,18 @@ pub const GROUND_SLOPE: f32 = 0.7;
 
 /// Add it to an entity to have it kept up to date (the player, enemies that
 /// jump). Only solid contacts count: both sides have a Body and neither is a
-/// sensor, because only those push.
-#[derive(Component, Debug, Clone, Copy, Default, PartialEq)]
+/// sensor, because only those push. Data writes `Grounded: {}`: what it holds
+/// is worked out, never set.
+#[derive(Component, Debug, Clone, Copy, Default, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Grounded {
+    #[serde(skip)]
     pub on_ground: bool,
     /// What it stands on (the first, in Seq order, if several).
+    #[serde(skip)]
     pub ground: Option<Entity>,
     /// The ground's surface direction, pointing up out of it (for slopes).
+    #[serde(skip)]
     pub normal: Vec2,
 }
 

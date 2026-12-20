@@ -14,8 +14,9 @@ use crate::Vec2;
 use crate::assets::server::Assets;
 use crate::data::de::from_data;
 use crate::data::tree::{Data, DataError};
+use crate::graphics::atlas::{atlas, check_sprite};
 use crate::input::actions::read_bindings;
-use crate::scene::prefab::{build_overrides, prefab, prefab_named, spawn_prefab_with};
+use crate::scene::prefab::{build_overrides, merged_over, prefab, prefab_named, spawn_prefab_with};
 
 /// One entry of `spawns:`, checked.
 pub struct SpawnSpec {
@@ -42,6 +43,12 @@ pub fn level(world: &mut World, key: &str) -> Result<Vec<SpawnSpec>, DataError> 
         let components = item.get("components").cloned();
         if let Some(overrides) = &components {
             build_overrides(world, &compiled, overrides)?;
+            for (k, v) in overrides.map("components")? {
+                if k.name == "Sprite" {
+                    let merged = merged_over(&compiled.components, k, v);
+                    check_sprite(world, &merged)?;
+                }
+            }
         }
         specs.push(SpawnSpec { prefab: compiled.key.clone(), at, components });
     }
@@ -55,16 +62,28 @@ pub fn load_level(world: &mut World, key: &str) -> Result<Vec<Entity>, DataError
     specs.iter().map(|s| spawn_prefab_with(world, &s.prefab, s.at, s.components.as_ref())).collect()
 }
 
-/// Checks every prefab, every level and the key bindings. Returns how many files
-/// were checked and every mistake found, not just the first (R7).
+/// Checks every atlas, every prefab (and the pictures its Sprite names), every
+/// level and the key bindings. Returns how many files were checked and every
+/// mistake found, not just the first (R7).
 pub fn check_all(world: &mut World) -> (usize, Vec<DataError>) {
     let assets = world.resource::<Assets>();
+    let atlases = assets.keys("atlases");
     let prefabs = assets.keys("prefabs");
     let levels = assets.keys("levels");
     let has_input = assets.exists("input");
     let mut errors = Vec::new();
+    for key in &atlases {
+        errors.extend(atlas(world, key).err());
+    }
     for key in &prefabs {
-        errors.extend(prefab(world, key).err());
+        match prefab(world, key) {
+            Ok(compiled) => {
+                if let Some((_, sprite)) = compiled.components.get("Sprite") {
+                    errors.extend(check_sprite(world, sprite).err());
+                }
+            }
+            Err(e) => errors.push(e),
+        }
     }
     for key in &levels {
         errors.extend(level(world, key).err());
@@ -73,5 +92,5 @@ pub fn check_all(world: &mut World) -> (usize, Vec<DataError>) {
     // A broken prefab also breaks every level that uses it: report it once.
     let mut seen = HashSet::new();
     errors.retain(|e| seen.insert(e.to_string()));
-    (prefabs.len() + levels.len() + has_input as usize, errors)
+    (atlases.len() + prefabs.len() + levels.len() + has_input as usize, errors)
 }

@@ -7,6 +7,7 @@ use bevy_ecs::prelude::*;
 
 use crate::assets::server::Assets;
 use crate::events::bus::{GameEvent, fire};
+use crate::graphics::atlas::Atlases;
 use crate::runtime::app::{App, Plugin, phase};
 use crate::runtime::log::Log;
 use crate::runtime::time::Time;
@@ -22,6 +23,7 @@ pub fn reload_changed(world: &mut World) -> Option<Vec<String>> {
     // Keep what works now, in case the new files have mistakes.
     let old_files = world.resource_mut::<Assets>().take_parsed();
     let old_prefabs = std::mem::take(&mut world.resource_mut::<Prefabs>().compiled);
+    let old_atlases = std::mem::take(&mut world.resource_mut::<Atlases>().compiled);
 
     let (_, errors) = check_all(world);
     if errors.is_empty() {
@@ -36,6 +38,7 @@ pub fn reload_changed(world: &mut World) -> Option<Vec<String>> {
         log.warn("reload failed: the game keeps the data it had");
         world.resource_mut::<Assets>().restore_parsed(old_files);
         world.resource_mut::<Prefabs>().compiled = old_prefabs;
+        world.resource_mut::<Atlases>().compiled = old_atlases;
     }
     Some(changed)
 }

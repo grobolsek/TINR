@@ -1,11 +1,17 @@
 //! The platform layer: window, frame loop and drawing, with Macroquad.
 //! Swapping Macroquad for something else touches only this crate.
 
+use std::collections::HashMap;
+use std::path::PathBuf;
+
 use macroquad::prelude::*;
 use tinr_engine::bevy_ecs::prelude::*;
 use tinr_engine::bevy_ecs::resource::IsResource;
+use tinr_engine::graphics::atlas::{Atlases, Region};
 use tinr_engine::graphics::debug::DebugDraw;
+use tinr_engine::graphics::hud::Hud;
 use tinr_engine::graphics::sprite::{Shape, Sprite};
+use tinr_engine::input::actions::InputBindings;
 use tinr_engine::input::raw::RawInput;
 use tinr_engine::physics::collision::collider::{Body, Collider, WorldShape};
 use tinr_engine::runtime::app::{App, phase};
@@ -55,7 +61,7 @@ pub fn run(config: Config, setup: impl FnOnce(&mut App) + 'static) {
         app.world.resource_mut::<Log>().echo = true; // errors show up in the terminal
         app.world.init_resource::<DebugDraw>();
         app.add_systems(phase::Update, toggle_debug);
-        app.add_systems(phase::Render, (draw_sprites, draw_hitboxes).chain());
+        app.add_systems(phase::Render, (draw_sprites, draw_hitboxes, draw_hud).chain());
         setup(&mut app);
         report_data_errors(&mut app.world);
 
@@ -214,7 +220,16 @@ impl Args {
     }
 }
 
-fn draw_sprites(time: Res<Time>, sprites: Query<(&GlobalTransform, &PrevGlobal, &Sprite)>) {
+fn draw_sprites(
+    time: Res<Time>,
+    atlases: Res<Atlases>,
+    mut textures: Local<HashMap<PathBuf, Texture2D>>,
+    sprites: Query<(&GlobalTransform, &PrevGlobal, &Sprite)>,
+) {
+    // A reload compiled the atlases again: load their images again too.
+    if atlases.is_changed() {
+        textures.clear();
+    }
     clear_background(Color::from_rgba(30, 32, 40, 255));
     // World origin at the screen center.
     let center = vec2(screen_width(), screen_height()) / 2.0;
@@ -224,7 +239,15 @@ fn draw_sprites(time: Res<Time>, sprites: Query<(&GlobalTransform, &PrevGlobal, 
     list.sort_by_key(|(_, _, s)| s.layer);
     for (global, prev, sprite) in list {
         let t = prev.0.unwrap_or(*global).lerp(global, alpha);
-        let p = t.pos + center;
+        // The offset is mirrored with the picture, then scaled and turned with the entity.
+        let mirror = if sprite.flip_x { -1.0 } else { 1.0 };
+        let offset = vec2(sprite.offset.x * mirror, sprite.offset.y) * t.scale;
+        let p = t.pos + Vec2::from_angle(t.rot).rotate(offset) + center;
+        if let Some((texture, region)) = picture(sprite, &atlases, &mut textures) {
+            let size = sprite.size * t.scale;
+            draw_picture(&texture, region, p, size, t.rot, sprite.flip_x);
+            continue;
+        }
         let [r, g, b] = sprite.color;
         let color = Color::from_rgba(r, g, b, 255);
         match sprite.shape {
@@ -239,9 +262,58 @@ fn draw_sprites(time: Res<Time>, sprites: Query<(&GlobalTransform, &PrevGlobal, 
     }
 }
 
-/// F3 shows or hides the hitboxes.
-fn toggle_debug(input: Res<RawInput>, mut debug: ResMut<DebugDraw>) {
-    if input.just_pressed("f3") {
+/// The texture and region a Sprite names, or None if it is drawn as a shape.
+/// Each image is loaded once, the first time a sprite needs it.
+fn picture(
+    sprite: &Sprite,
+    atlases: &Atlases,
+    textures: &mut HashMap<PathBuf, Texture2D>,
+) -> Option<(Texture2D, Region)> {
+    let atlas = atlases.compiled.get(sprite.atlas.as_deref()?)?;
+    let region = *atlas.regions.get(sprite.region.as_deref()?)?;
+    let path = atlas.path.as_ref()?;
+    if !textures.contains_key(path) {
+        let bytes = std::fs::read(path).ok()?;
+        let texture = Texture2D::from_file_with_format(&bytes, None);
+        texture.set_filter(FilterMode::Nearest); // pixel art stays sharp when scaled
+        textures.insert(path.clone(), texture);
+    }
+    Some((textures[path].clone(), region))
+}
+
+/// One region of a texture, drawn `size` large with its center at `center`,
+/// turned by `rot` around that center, and mirrored left to right if `flip_x`.
+fn draw_picture(
+    texture: &Texture2D,
+    region: Region,
+    center: Vec2,
+    size: Vec2,
+    rot: f32,
+    flip_x: bool,
+) {
+    let corner = center - size / 2.0; // draw_texture_ex takes the top-left corner
+    let Region { x, y, w, h } = region;
+    let params = DrawTextureParams {
+        source: Some(Rect::new(x as f32, y as f32, w as f32, h as f32)),
+        dest_size: Some(size),
+        rotation: rot, // pivot None: turns around the center
+        flip_x,
+        ..Default::default()
+    };
+    draw_texture_ex(texture, corner.x, corner.y, WHITE, params); // WHITE: no tint
+}
+
+/// The Hud's lines, top-left, over everything else. draw_text's y is the
+/// text's baseline, so the first line starts at 28, not 0.
+fn draw_hud(hud: Res<Hud>) {
+    for (i, line) in hud.lines.iter().enumerate() {
+        draw_text(line, 12.0, 28.0 + 24.0 * i as f32, 28.0, WHITE);
+    }
+}
+
+/// The toggle_hitboxes action (input.yaml) shows or hides the hitboxes.
+fn toggle_debug(raw: Res<RawInput>, bindings: Res<InputBindings>, mut debug: ResMut<DebugDraw>) {
+    if bindings.just_pressed(&raw, "toggle_hitboxes") {
         debug.hitboxes = !debug.hitboxes;
     }
 }

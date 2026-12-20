@@ -1,0 +1,17 @@
+# A spear, held in the Hand of whatever it is a child of (the player). It moves
+# with its holder; the game's hold_weapon system places, turns and mirrors it.
+name: spear
+components:
+  Transform: {}
+  # The entity sits at the middle of the shaft: pixel (15.5, 17) of the 32px
+  # tile. offset: the tile's center (16, 16) seen from there, at 2x.
+  Sprite: {atlas: chars, region: spear, size: [64, 64], layer: 2, offset: [1, -2]}
+  # center: the shaft's middle seen from the grip (pixel 12, 17): 3.5 pixels
+  # along, at 2x. The grip goes in the hand, and the spear turns around it.
+  # A click thrusts it 20 (40 on screen at scale 2) along itself and back in 0.25 s.
+  Weapon: {center: [7, 0], damage: 1, reach: 20, thrust_time: 0.25}
+  # The shaft, 30 x 3 pixels at 2x, centred on the entity like the picture.
+  # A sensor: it reports Hit on enemies and never pushes. A holder can change
+  # layer and mask in its children: entry (an enemy's spear hurts the player).
+  Collider: {shape: rect, size: [60, 6], layer: PlayerWeapon, mask: [Enemy], sensor: true}
+ 

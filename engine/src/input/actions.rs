@@ -28,6 +28,15 @@ pub struct InputBindings {
     pub actions: BTreeMap<String, Vec<String>>,
 }
 
+impl InputBindings {
+    /// Whether one of the action's keys was pressed this frame. For things that
+    /// run every frame, even while paused (debug keys); gameplay uses ActionState
+    /// and the "Input.<action>" events, which ticks see.
+    pub fn just_pressed(&self, raw: &RawInput, action: &str) -> bool {
+        self.actions.get(action).is_some_and(|keys| keys.iter().any(|k| raw.just_pressed(k)))
+    }
+}
+
 /// The actions held now, and the ones pressed that no tick has seen yet.
 #[derive(Resource, Debug, Default, Clone)]
 pub struct ActionState {

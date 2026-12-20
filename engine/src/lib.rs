@@ -33,6 +33,7 @@ pub mod prelude {
     pub use crate::data::value::Value;
     pub use crate::events::bus::{EventBus, FireExt, GameEvent, fire};
     pub use crate::graphics::debug::DebugDraw;
+    pub use crate::graphics::hud::Hud;
     pub use crate::graphics::sprite::{Shape, Sprite};
     pub use crate::input::actions::{ActionState, Intent, MoveSpeed, PlayerControlled};
     pub use crate::input::raw::RawInput;

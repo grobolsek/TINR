@@ -4,8 +4,7 @@ spawns:
   - {prefab: world/left_wall, at: [-380, 0]}
   - {prefab: world/right_wall, at: [380, 0]}
   - {prefab: circle, at: [0, 0]}
-  # On the floor, a little lower than the highest jump.
   - {prefab: world/box, at: [150, 200]}
-  # Too high to reach from the floor, reachable from the box.
   - {prefab: world/platform, at: [-60, 40]}
   - {prefab: player, at: [-250, 100]}
+  - {prefab: enemies/red, at: [50, 100]}

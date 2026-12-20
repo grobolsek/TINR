@@ -1,0 +1,16 @@
+# An enemy: the same character as the player, in red, looking left. Without AI
+# (yet) nothing fills its Intent, so it stands still.
+extends: characters/base
+name: red
+components:
+  Enemy: {}
+  Facing: {dir: -1}        # starts looking left
+  Collider: {layer: Enemy}
+  # red_idle_0's hand_front (20.5, 15.8) from the tile's center, at 2x; red_idle
+  # has no weapon_angle, so 0.
+  Hand: {pos: [9, 0], angle: 0}
+  Sprite: {atlas: chars, region: red_idle_0, size: [64, 64], layer: 1}
+children:
+  - prefab: items/spear
+    # The same spear, but this one hurts the player.
+    components: {Collider: {layer: EnemyWeapon, mask: [Player]}}

@@ -1,0 +1,19 @@
+# What every character has: the player and the enemies extend this, and add
+# what is theirs (a marker, a collider layer, a hand, a picture, a weapon).
+name: character
+components:
+  Transform: {scale: 2}
+  Velocity: {}
+  Intent: {}             # filled by the keys (PlayerControlled) or, later, AI
+  Facing: {}
+  Grounded: {}
+  Body: {}
+  Collider: {shape: rect, size: [32, 64]}   # no layer: each character sets its own
+  Runner:
+    run_speed: 260       # top speed, pixels per second
+    ground_accel: 2400   # how fast it is reached (and lost) on the ground
+    air_accel: 1400      # and in the air
+    jump_speed: 700      # upward speed at the start of a jump
+    jump_buffer: 0.1     # a jump asked for this many seconds before landing still happens
+    fast_fall: 2400      # extra pull down while falling fast in the air
+  Health: {hp: 3, max: 3}

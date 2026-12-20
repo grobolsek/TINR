@@ -168,7 +168,11 @@ pub(crate) fn build_overrides(
 }
 
 /// A component's data over what `components` has for it, if anything.
-fn merged_over(components: &BTreeMap<String, (Key, Data)>, key: &Key, data: &Data) -> Data {
+pub(crate) fn merged_over(
+    components: &BTreeMap<String, (Key, Data)>,
+    key: &Key,
+    data: &Data,
+) -> Data {
     match components.get(&key.name) {
         Some((_, base)) => merge(base, data),
         None => data.clone(),

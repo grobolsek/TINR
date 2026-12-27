@@ -6,9 +6,8 @@ components:
   Enemy: {}
   Facing: {dir: -1}        # starts looking left
   Collider: {layer: Enemy}
-  # red_idle_0's hand_front (20.5, 15.8) from the tile's center, at 2x; red_idle
-  # has no weapon_angle, so 0.
-  Hand: {pos: [9, 0], angle: 0}
+  Hand: {}   # where it holds its weapon: the animation moves it
+  Animator: {clips: {idle: red_idle, run: red_run, jump: red_jump, attack: red_attack}}
   Sprite: {atlas: chars, region: red_idle_0, size: [64, 64], layer: 1}
 children:
   - prefab: items/spear

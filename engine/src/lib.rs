@@ -20,6 +20,7 @@ impl runtime::app::Plugin for DefaultPlugins {
         app.add_plugin(scene::transform::TransformPlugin);
         app.add_plugin(graphics::sprite::RenderPlugin);
         app.add_plugin(graphics::camera::CameraPlugin);
+        app.add_plugin(graphics::animation::AnimationPlugin);
         app.add_plugin(scene::lifetime::LifetimePlugin);
         app.add_plugin(scene::relations::RelationsPlugin);
         app.add_plugin(physics::plugin::PhysicsPlugin);
@@ -33,6 +34,7 @@ pub mod prelude {
     pub use crate::assets::server::Assets;
     pub use crate::data::value::Value;
     pub use crate::events::bus::{EventBus, FireExt, GameEvent, fire};
+    pub use crate::graphics::animation::{Animations, Animator};
     pub use crate::graphics::camera::{Camera, Parallax, View};
     pub use crate::graphics::debug::DebugDraw;
     pub use crate::graphics::hud::Hud;

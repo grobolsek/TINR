@@ -4,6 +4,7 @@
 # Facing left: x' = 31 - x, angle' = 180 - angle
 tile_size: 32
 image: atlas.png
+atlas: chars   # frame 2 of blue_run is the region blue_run_2 of atlases/chars.yaml
 facing: right
 ground_y: 29
 animations:

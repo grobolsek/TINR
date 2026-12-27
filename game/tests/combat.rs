@@ -90,3 +90,36 @@ fn a_wall_in_between_blocks_a_thrust() {
     frames(&mut app, 40);
     assert_eq!(hp(&app, enemy), 2.0, "without the wall it hurts");
 }
+
+fn region(app: &App, e: Entity) -> String {
+    app.world.get::<Sprite>(e).unwrap().region.clone().unwrap()
+}
+
+/// Holds these keys down for `n` frames, then lets go.
+fn hold(app: &mut App, keys: &[&str], n: u32) {
+    app.world.resource_mut::<RawInput>().down = keys.iter().map(|k| k.to_string()).collect();
+    frames(app, n);
+    app.world.resource_mut::<RawInput>().down.clear();
+}
+
+#[test]
+fn the_picture_shows_what_the_player_does() {
+    let (mut app, player) = arena();
+    let shows = |app: &App, clip: &str| {
+        let region = region(app, player);
+        assert!(region.starts_with(clip), "{region} is not {clip}");
+    };
+    shows(&app, "blue_idle");
+    hold(&mut app, &["d"], 10);
+    shows(&app, "blue_run");
+    press(&mut app, "space");
+    frames(&mut app, 5);
+    shows(&app, "blue_jump");
+    frames(&mut app, 80);
+    shows(&app, "blue_idle");
+    press(&mut app, "mouse_left");
+    hold(&mut app, &["d"], 10); // running does not cut the attack short
+    shows(&app, "blue_stab");
+    frames(&mut app, 20);
+    shows(&app, "blue_idle");
+}

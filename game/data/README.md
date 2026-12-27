@@ -16,7 +16,7 @@ data/
 │   ├── ruins/          the pieces of the big map, with scenery/ and far/ (background)
 │   └── world/          walls, floor, platforms
 ├── atlases/            pictures: one PNG plus a YAML that names its parts
-└── animations/         notes for later: frames, hand positions (not read yet)
+└── animations/         frames, their times, hand positions, hit frames
 ```
 
 ## Checking and hot reload
@@ -112,7 +112,7 @@ components:
   Enemy: {}
   Facing: {dir: -1}          # starts looking left
   Collider: {layer: Enemy}   # merged: shape and size come from the base
-  Hand: {pos: [9, 0], angle: 0}
+  Hand: {}
   Sprite: {atlas: chars, region: red_idle_0, size: [64, 64], layer: 1}
 children:
   - prefab: items/spear
@@ -371,49 +371,41 @@ On the holder (the player), not on the weapon: the hand belongs to the
 character's picture, and changes with it.
 
 ```yaml
-Hand: {pos: [10, -1], angle: -10}
+Hand: {}
 ```
 
-| Field   | |
-|---------|-|
-| `pos`   | required: where the hand is, relative to the holder's center, for a holder facing right |
-| `angle` | required: degrees; 0 points what it holds to the right, negative turns it up |
-
-To work out `pos` from the atlas: take the hand's pixel in the character's 32px
-tile (`hand_front` in `animations/atlas.yaml`), subtract the tile's center
-`[16, 16]` and multiply by the drawing scale (64 / 32 = 2).
-`[21, 15.5]` → `([21, 15.5] - [16, 16]) × 2` ≈ `[10, -1]`. `angle` is that
-frame's `weapon_angle`. Both are in the holder's own units: a holder with
-`Transform.scale` 2 scales them, and what it holds, with it.
+With an `Animator`, the animation moves it: every frame says where the hand is
+and how the weapon points (see [Animations](#animations-animationsyaml)). Without
+one, give `pos` (from the holder's center, for a holder facing right) and `angle`
+(degrees; 0 to the right, negative up); both default to 0. They are in the
+holder's own units: `Transform.scale` scales them, and what it holds, with it.
 
 The holder also needs a `Facing`, for the way it holds things.
 
 ### Weapon: something held in a hand (game)
 
 ```yaml
-Weapon: {center: [7, 0], damage: 1, reach: 20, thrust_time: 0.25}
+Weapon: {center: [7, 0], damage: 1}
 ```
 
 | Field    | |
 |----------|-|
 | `center` | default `[0, 0]`: where the weapon's middle is, measured from the hand, at angle 0 facing right |
-| `damage` | default `1`: taken from the `Health` of what it hits, while thrusting |
-| `reach`  | default `0`: how far a thrust pushes it out along its own direction, in the holder's pixels. 0: it does not thrust |
-| `thrust_time` | default `0.25`: seconds for a thrust, out and back |
+| `damage` | default `1`: taken from the `Health` of what it hits |
 
-**Thrusting.** The `attack` action (left click) thrusts every weapon the player
-holds: it slides `reach` out along the way it points and back, smoothly, in
-`thrust_time`. Clicking again during a thrust does nothing.
+**Attacking.** The `attack` action (left click) plays the holder's `attack`
+animation, which moves the hand and the weapon with it. Clicking again during it
+does nothing.
 
-**Hitting.** While a weapon thrusts, everything its Collider touches that has a
-`Health` loses `damage` hp, once per thrust (and the log says
+**Hitting.** In the animation's `hit_frames`, everything its Collider touches that has a
+`Health` loses `damage` hp, once per attack (and the log says
 `spear#12 hits red#9: 2 hp left`). It does not matter whether the weapon was
-already inside it when the thrust began. Something solid and static between the
+already inside it when the attack began. Something solid and static between the
 middles of the holder and the target blocks the hit. Who it can hit is set by the
 Collider's `layer` and `mask`: the player's spear is `PlayerWeapon` with mask
 `[Enemy]`; an enemy changes its spear to `EnemyWeapon` with mask `[Player]` in its
 `children:` entry. A weapon never hits its own holder, and does nothing while
-it is not thrusting.
+its holder is not attacking.
 
 The weapon must be a child of an entity with a `Hand` (in the holder's
 `children:`). Every tick its middle is put at `Hand.pos + center`, turned
@@ -562,29 +554,38 @@ Actions the code reads:
 | `jump`                                         | `Input.jump` event: the player jumps |
 | `fast_fall`                                    | the player's `Runner` falls faster while held in the air |
 | `drag`                                         | drags the Circle |
-| `attack`                                       | thrusts the player's weapons |
+| `attack`                                       | the player attacks with what it holds |
 | `toggle_hitboxes`                              | shows or hides the colliders; works every frame, even while paused |
 
 Any other action name is allowed: it fires `Input.<name>` on the player when
 pressed, for game code to listen to.
 
-## Not read yet
+## Animations: `animations/*.yaml`
 
-`animations/atlas.yaml` describes the animations (frames, durations, hand
-positions, weapon angles, hit frames). Nothing reads it yet: it is the source
-for `chars.yaml`'s regions and for the `Hand` numbers, and will be used when
-animation is added.
+```yaml
+atlas: chars                # atlases/chars.yaml
+animations:
+  blue_stab:
+    loop: false             # stays on the last frame; true starts again
+    weapon_hand: hand_front # which hand holds the weapon
+    hit_frames: [1, 2]      # frames in which an attack hurts
+    frames:
+    - {x: 0, y: 224, w: 32, h: 32, duration_ms: 110, hand_back: [10, 14], hand_front: [16, 13.5], weapon_angle: -3}
+```
 
-## Running
+Frame 2 of `blue_stab` is the atlas region `blue_stab_2`, and must be at the same
+place. Frames count from 0. `release_frame` is the frame in which a throw lets
+go. Hands are in pixels of the picture; `weapon_angle` is in degrees, 0 to the
+right, negative up. `row`, `weapons` and what is at the top besides `atlas` are
+only notes.
 
-| Command                                          | |
-|--------------------------------------------------|-|
-| `cargo run -p tinr_game`                         | play |
-| `cargo run -p tinr_game -- --level room`         | play another level: `levels/room.yaml` |
-| `cargo run -p tinr_game -- --check`              | check the data and exit |
-| `cargo run -p tinr_game -- --headless --frames 600` | run without a window, print a checksum |
-| `cargo run -p tinr_game -- --frames 40 --keys "a@1-30" --screenshot out.png` | hold A for frames 1–30, save frame 40 |
-| `--seed 7`                                       | a different random seed |
-| `--aim x,y`                                      | put the mouse at that point |
+### Animator: plays them
 
-In the game: the `toggle_hitboxes` action (0, the number row) shows or hides the colliders.
+```yaml
+Animator: {clips: {idle: blue_idle, run: blue_run, jump: blue_jump, attack: blue_stab, throw: blue_throw}}
+```
+
+The code says what a character does (the names on the left), the prefab says
+what that looks like. It needs a Sprite. `attack` and `throw` play to their end;
+otherwise it is `jump` in the air, `run` when it wants to go somewhere, or `idle`.
+A character without an `attack` clip cannot attack.

@@ -9,8 +9,10 @@ use std::path::PathBuf;
 
 use serde::Deserialize;
 use tinr_engine::input::actions::player_intent;
+use tinr_engine::graphics::animation::animate;
 use tinr_engine::prelude::*;
 
+pub mod animation;
 pub mod combat;
 
 /// Pull down, in pixels per second².
@@ -49,14 +51,16 @@ impl Plugin for GamePlugin {
                 move_runner.after(player_fast_fall),
                 turn_to_intent.after(player_intent),
                 face_sprite.after(turn_to_intent),
-                hold_weapon.after(turn_to_intent),
+                animation::choose_clip.after(player_intent).before(animate),
+                animation::hand_from_frame.after(animate),
+                hold_weapon.after(turn_to_intent).after(animation::hand_from_frame),
             ),
         );
 
         let mut bus = app.world.resource_mut::<EventBus>();
         bus.observe("DataReloaded", restart_room);
         bus.observe("Input.jump", buffer_jump);
-        bus.observe("Input.attack", start_attack);
+        bus.observe("Input.attack", combat::start_attack);
         bus.observe("Killed", count_kill);
         bus.observe("Killed", spawn_next);
     }
@@ -216,9 +220,10 @@ fn face_sprite(mut q: Query<(&Facing, &mut Sprite)>) {
 
 /// Where a character holds things: on the holder (the player, later enemies),
 /// for a holder facing right. Its children with a Weapon are held here; the
-/// holder also needs a Facing.
-#[derive(Component, Debug, Clone, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// holder also needs a Facing. With an Animator the animation sets it, so data
+/// only says `Hand: {}`.
+#[derive(Component, Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct Hand {
     /// Where the hand is, relative to the holder's center, in pixels.
     pub pos: Vec2,
@@ -234,20 +239,10 @@ pub struct Weapon {
     /// angle is 0 and the holder faces right. Default [0, 0]: the middle is in the hand.
     #[serde(default)]
     pub center: Vec2,
-    /// Taken from the Health of what it hits, while thrusting. Default 1.
+    /// Taken from the Health of what it hits. Default 1.
     #[serde(default = "one")]
     pub damage: f32,
-    /// How far a thrust pushes it out along its direction, in the holder's
-    /// pixels. Default 0: it does not thrust.
-    #[serde(default)]
-    pub reach: f32,
-    /// How long a thrust takes, out and back, in seconds. Default 0.25.
-    #[serde(default = "quarter")]
-    pub thrust_time: f32,
-    /// Seconds left of the current thrust; 0 when not thrusting. State, not in data.
-    #[serde(skip)]
-    pub thrust_left: f32,
-    /// Whom the current thrust has already hurt: each only once. State, not in data.
+    /// Whom the current attack has already hurt: each only once. State, not in data.
     #[serde(skip)]
     pub hurt: Vec<Entity>,
 }
@@ -255,36 +250,6 @@ pub struct Weapon {
 /// 1: serde's default for a single field must be a function.
 fn one() -> f32 {
     1.0
-}
-
-/// 0.25, for the same reason.
-fn quarter() -> f32 {
-    0.25
-}
-
-/// How far out a thrust is: 0 at the start, 1 halfway, 0 again at the end.
-fn thrust_out(weapon: &Weapon) -> f32 {
-    if weapon.thrust_left <= 0.0 || weapon.thrust_time <= 0.0 {
-        return 0.0;
-    }
-    let done = 1.0 - weapon.thrust_left / weapon.thrust_time; // 0..1 through the thrust
-    (done * std::f32::consts::PI).sin()
-}
-
-/// Handler for "Input.attack": every weapon the attacker holds starts a thrust,
-/// unless it is already in one.
-fn start_attack(world: &mut World, ev: &mut GameEvent) {
-    let Some(holder) = ev.target else { return };
-    let Some(children) = world.get::<Children>(holder) else { return };
-    let children: Vec<Entity> = children.iter().collect();
-    for child in children {
-        if let Some(mut weapon) = world.get_mut::<Weapon>(child) {
-            if weapon.thrust_left == 0.0 {
-                weapon.thrust_left = weapon.thrust_time;
-                weapon.hurt.clear(); // a new thrust can hurt everyone again
-            }
-        }
-    }
 }
 
 /// How much it can take: the player, enemies, anything breakable.
@@ -327,20 +292,15 @@ fn show_score(score: Res<Score>, mut hud: ResMut<Hud>) {
 /// faces left. The entity sits at the weapon's middle, so a centred Collider and
 /// the Sprite line up; the Sprite's offset turns and mirrors with it.
 fn hold_weapon(
-    time: Res<Time>,
     holders: Query<(&Hand, &Facing)>,
-    mut weapons: Query<(&mut Weapon, &ChildOf, &mut Transform, &mut Sprite)>,
+    mut weapons: Query<(&Weapon, &ChildOf, &mut Transform, &mut Sprite)>,
 ) {
-    let dt = time.dt as f32;
-    for (mut weapon, child_of, mut t, mut sprite) in &mut weapons {
+    for (weapon, child_of, mut t, mut sprite) in &mut weapons {
         let Ok((hand, facing)) = holders.get(child_of.parent()) else { continue };
-        weapon.thrust_left = (weapon.thrust_left - dt).max(0.0);
-        let out = weapon.reach * thrust_out(&weapon); // a thrust pushes it out along itself
         let side = if facing.dir < 0.0 { -1.0 } else { 1.0 };
         let angle = hand.angle.to_radians();
-        // The weapon's middle, facing right: `center` (plus the thrust) turned by
-        // the angle, from the hand.
-        let held = hand.pos + Vec2::from_angle(angle).rotate(weapon.center + Vec2::new(out, 0.0));
+        // The weapon's middle, facing right: `center` turned by the angle, from the hand.
+        let held = hand.pos + Vec2::from_angle(angle).rotate(weapon.center);
         t.pos = Vec2::new(held.x * side, held.y); // facing left mirrors it
         t.rot = angle * side; // and turns the other way
         sprite.flip_x = side < 0.0;

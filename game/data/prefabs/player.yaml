@@ -5,9 +5,8 @@ components:
   Player: {}
   PlayerControlled: {}
   Collider: {layer: Player}   # merged over the base: shape and size stay
-  # Where it holds its weapon: blue_idle_0's hand_front (21, 15.5) in the 32px
-  # tile, from the tile's center, at 2x; angle is that frame's weapon_angle.
-  Hand: {pos: [10, -1], angle: -10}
+  Hand: {}   # where it holds its weapon: the animation moves it
+  Animator: {clips: {idle: blue_idle, run: blue_run, jump: blue_jump, attack: blue_stab, throw: blue_throw}}
   Sprite: {atlas: chars, region: blue_idle_0, size: [64, 64], layer: 1}
 children:
   - prefab: items/spear

@@ -405,14 +405,15 @@ Weapon: {center: [7, 0], damage: 1, reach: 20, thrust_time: 0.25}
 holds: it slides `reach` out along the way it points and back, smoothly, in
 `thrust_time`. Clicking again during a thrust does nothing.
 
-**Hitting.** When a *thrusting* weapon's Collider *starts* touching something
-with a `Health`, that thing loses `damage` hp (and the log says
-`spear#12 hits red#9: 2 hp left`). Who it can hit is set by the Collider's
-`layer` and `mask`: the player's spear is `PlayerWeapon` with mask `[Enemy]`; an
-enemy changes its spear to `EnemyWeapon` with mask `[Player]` in its
+**Hitting.** While a weapon thrusts, everything its Collider touches that has a
+`Health` loses `damage` hp, once per thrust (and the log says
+`spear#12 hits red#9: 2 hp left`). It does not matter whether the weapon was
+already inside it when the thrust began. Something solid and static between the
+middles of the holder and the target blocks the hit. Who it can hit is set by the
+Collider's `layer` and `mask`: the player's spear is `PlayerWeapon` with mask
+`[Enemy]`; an enemy changes its spear to `EnemyWeapon` with mask `[Player]` in its
 `children:` entry. A weapon never hits its own holder, and does nothing while
-it is not thrusting. A spear that already touches the enemy when the thrust
-starts does not count (no new contact): step back first.
+it is not thrusting.
 
 The weapon must be a child of an entity with a `Hand` (in the holder's
 `children:`). Every tick its middle is put at `Hand.pos + center`, turned

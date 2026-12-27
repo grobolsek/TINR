@@ -11,6 +11,8 @@ use serde::Deserialize;
 use tinr_engine::input::actions::player_intent;
 use tinr_engine::prelude::*;
 
+pub mod combat;
+
 /// Pull down, in pixels per second².
 pub const GRAVITY: f32 = 1800.0;
 /// The fastest anything falls, in pixels per second.
@@ -36,6 +38,7 @@ impl Plugin for GamePlugin {
         app.world.init_resource::<StartLevel>();
         app.add_systems(phase::Startup, start_room);
         app.add_systems(phase::Update, show_score);
+        app.add_systems(phase::Gameplay, combat::weapon_hits);
         // After player_intent: the Intent is this tick's, and a jump pressed this
         // tick is already waiting.
         app.add_systems(
@@ -53,7 +56,6 @@ impl Plugin for GamePlugin {
         let mut bus = app.world.resource_mut::<EventBus>();
         bus.observe("DataReloaded", restart_room);
         bus.observe("Input.jump", buffer_jump);
-        bus.observe("Hit", weapon_hits);
         bus.observe("Input.attack", start_attack);
         bus.observe("Killed", count_kill);
         bus.observe("Killed", spawn_next);
@@ -245,6 +247,9 @@ pub struct Weapon {
     /// Seconds left of the current thrust; 0 when not thrusting. State, not in data.
     #[serde(skip)]
     pub thrust_left: f32,
+    /// Whom the current thrust has already hurt: each only once. State, not in data.
+    #[serde(skip)]
+    pub hurt: Vec<Entity>,
 }
 
 /// 1: serde's default for a single field must be a function.
@@ -276,6 +281,7 @@ fn start_attack(world: &mut World, ev: &mut GameEvent) {
         if let Some(mut weapon) = world.get_mut::<Weapon>(child) {
             if weapon.thrust_left == 0.0 {
                 weapon.thrust_left = weapon.thrust_time;
+                weapon.hurt.clear(); // a new thrust can hurt everyone again
             }
         }
     }
@@ -289,27 +295,6 @@ pub struct Health {
     pub hp: f32,
     /// The most it can have (for healing and health bars later).
     pub max: f32,
-}
-
-/// Handler for "Hit": a thrusting weapon that starts touching something with
-/// Health takes its damage off; at 0 hp it fires "Killed" on that thing and
-/// despawns it, with its children.
-/// Hit fires on both entities of a contact; only the weapon's side does anything.
-fn weapon_hits(world: &mut World, ev: &mut GameEvent) {
-    let Some(weapon) = ev.target else { return };
-    let thrusting = world.get::<Weapon>(weapon).filter(|w| w.thrust_left > 0.0);
-    let Some(damage) = thrusting.map(|w| w.damage) else { return };
-    let Some(other) = ev.get("other").as_entity() else { return };
-    let Some(mut health) = world.get_mut::<Health>(other) else { return };
-    health.hp -= damage;
-    let (hp, dead) = (health.hp, health.hp <= 0.0);
-    let text = format!("{} hits {}: {hp} hp left", label(world, weapon), label(world, other));
-    world.resource_mut::<Log>().info(text);
-    if dead {
-        // Before the despawn, so handlers can still look at what was killed.
-        fire(world, GameEvent::new("Killed").on(other).with("by", weapon));
-        world.despawn(other); // its children (its spear) go with it
-    }
 }
 
 // ---- points -----------------------------------------------------------------

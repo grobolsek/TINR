@@ -3,6 +3,7 @@
 
 use tinr_engine::prelude::*;
 use tinr_game::combat::held_weapon;
+use tinr_game::enemy_ai::{Brain, Mode};
 use tinr_game::throwing::Thrown;
 use tinr_game::{Enemy, Facing, GamePlugin, Health, Player};
 
@@ -30,9 +31,16 @@ fn solid(app: &mut App, at: Vec2, size: Vec2) -> Entity {
     app.world.spawn((Transform::from_pos(at), collider, Body::fixed())).id()
 }
 
-/// An enemy standing at `x` that only stands there.
-fn dummy(app: &mut App, x: f32) -> Entity {
+/// An enemy at `x`.
+fn enemy(app: &mut App, x: f32) -> Entity {
     spawn_prefab(&mut app.world, "enemies/red", Some(Vec2::new(x, STAND))).unwrap()
+}
+
+/// An enemy at `x` that only stands there.
+fn dummy(app: &mut App, x: f32) -> Entity {
+    let e = enemy(app, x);
+    app.world.entity_mut(e).remove::<Brain>();
+    e
 }
 
 fn frames(app: &mut App, n: u32) {
@@ -218,4 +226,75 @@ fn a_spear_that_falls_out_of_the_map_comes_back() {
     assert!(held_weapon(&app.world, player).is_none());
     frames(&mut app, 200);
     assert!(held_weapon(&app.world, player).is_some());
+}
+
+// ---- enemy AI -------------------------------------------------------------------
+
+fn x(app: &App, e: Entity) -> f32 {
+    app.world.get::<Transform>(e).unwrap().pos.x
+}
+
+fn mode(app: &App, e: Entity) -> Mode {
+    app.world.get::<Brain>(e).unwrap().mode
+}
+
+#[test]
+fn an_enemy_that_sees_the_player_walks_up_and_attacks_until_it_is_dead() {
+    let (mut app, player) = arena();
+    let e = enemy(&mut app, 300.0);
+    frames(&mut app, 30);
+    assert_eq!(mode(&app, e), Mode::Chase);
+    assert!(x(&app, e) < 280.0 && region(&app, e).starts_with("red_run"));
+    let mut lost = Vec::new(); // the frames in which the player loses hp
+    for i in 0..600 {
+        let before = hp(&app, player);
+        frames(&mut app, 1);
+        if hp(&app, player) < before {
+            lost.push(i);
+        }
+    }
+    assert_eq!(lost.len(), 3, "one hp per attack: {lost:?}");
+    assert!(lost[1] - lost[0] > 60, "it rests between attacks: {lost:?}");
+    assert!(app.world.get_entity(player).is_err());
+    assert_eq!(mode(&app, e), Mode::Idle, "nobody left to chase");
+}
+
+#[test]
+fn stepping_back_in_time_avoids_the_attack() {
+    let (mut app, player) = arena();
+    let e = enemy(&mut app, 100.0);
+    for _ in 0..120 {
+        frames(&mut app, 1);
+        if mode(&app, e) == Mode::WindUp {
+            break;
+        }
+    }
+    assert_eq!(mode(&app, e), Mode::WindUp);
+    hold(&mut app, &["a"], 20);
+    frames(&mut app, 25);
+    assert_eq!(hp(&app, player), 3.0);
+}
+
+#[test]
+fn an_enemy_does_not_see_through_walls_or_too_far() {
+    let (mut app, _) = arena();
+    solid(&mut app, Vec2::new(100.0, STAND), Vec2::new(10.0, 64.0));
+    let (behind, far) = (enemy(&mut app, 200.0), enemy(&mut app, -360.0));
+    frames(&mut app, 60);
+    assert_eq!((mode(&app, behind), x(&app, behind)), (Mode::Idle, 200.0));
+    assert_eq!((mode(&app, far), x(&app, far)), (Mode::Idle, -360.0));
+}
+
+#[test]
+fn an_enemy_stops_at_a_ledge() {
+    let (mut app, player) = arena();
+    // The player on the long floor, the enemy on a block 64 higher.
+    solid(&mut app, Vec2::new(300.0, STAND), Vec2::new(200.0, 64.0)); // x 200 to 400
+    let e = spawn_prefab(&mut app.world, "enemies/red", Some(Vec2::new(300.0, STAND - 64.0)));
+    let e = e.unwrap();
+    app.world.get_mut::<Transform>(player).unwrap().pos.x = 60.0;
+    frames(&mut app, 200);
+    let at = app.world.get::<Transform>(e).unwrap().pos;
+    assert_eq!(mode(&app, e), Mode::Chase, "it does see the player");
+    assert!((200.0..240.0).contains(&at.x) && (at.y - (STAND - 64.0)).abs() < 1.0, "{at}");
 }

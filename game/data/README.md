@@ -110,6 +110,8 @@ extends: characters/base
 name: red
 components:
   Enemy: {}
+  Runner: {run_speed: 130}   # merged: the rest comes from the base
+  Brain: {sight: [350, 100], attack_range: 60, wind_up: 0.25, rest: 1.1}
   Facing: {dir: -1}          # starts looking left
   Collider: {layer: Enemy}   # merged: shape and size come from the base
   Hand: {}
@@ -121,8 +123,7 @@ children:
 
 The player adds `Player`, `PlayerControlled` (the keys fill its Intent), the
 `Player` collider layer, its hand, its picture and a spear. A new enemy is a new
-file in `enemies/` and a line in the level. Enemies have no AI yet: nothing
-fills their Intent, so they stand still.
+file in `enemies/` and a line in the level.
 
 ## Components
 
@@ -430,6 +431,25 @@ where the picture sits around that middle. For the spear, with 2x pixels:
   → `Collider: {shape: rect, size: [60, 6], ...}`
 - the grip is at (12, 17): middle − grip = (3.5, 0) → `center: [7, 0]`
 - the tile's center (16, 16) − middle = (0.5, -1) → `Sprite: {offset: [1, -2]}`
+
+### Brain: enemy AI (game)
+
+```yaml
+Brain: {sight: [350, 100], attack_range: 60, wind_up: 0.25, rest: 1.1}
+```
+
+It fills the `Intent`, as the keys do for the player, so it needs what a
+character has. Every field is required.
+
+| Field | |
+|-------|-|
+| `sight` | how far it sees the player to the sides, and up or down, in pixels. Not through walls |
+| `attack_range` | it stops and attacks when the player is this near to the side |
+| `wind_up` | seconds it stands still before the attack: the player's time to get away |
+| `rest` | seconds from the start of the attack until it does something again: the time to hit back |
+
+It walks towards the player only while there is ground ahead, so it does not
+leave its ledge. For one that only stands there, leave the Brain out.
 
 ### Health: how much it can take (game)
 

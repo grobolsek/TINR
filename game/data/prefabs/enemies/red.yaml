@@ -1,9 +1,12 @@
-# An enemy: the same character as the player, in red, looking left. Without AI
-# (yet) nothing fills its Intent, so it stands still.
+# An enemy: the same character as the player, in red, looking left. Its Brain
+# fills its Intent, as the keys do for the player.
 extends: characters/base
 name: red
 components:
   Enemy: {}
+  Runner: {run_speed: 130}   # half as fast as the player
+  # Sees 350 to each side and 100 up and down; attacks from 60 away.
+  Brain: {sight: [350, 100], attack_range: 60, wind_up: 0.25, rest: 1.1}
   Facing: {dir: -1}        # starts looking left
   Collider: {layer: Enemy}
   Hand: {}   # where it holds its weapon: the animation moves it

@@ -15,6 +15,7 @@ use tinr_engine::scene::transform::integrate;
 
 pub mod animation;
 pub mod combat;
+pub mod enemy_ai;
 pub mod throwing;
 
 /// Pull down, in pixels per second².
@@ -37,6 +38,7 @@ impl Plugin for GamePlugin {
         app.register_component::<Weapon>("Weapon");
         app.register_component::<Enemy>("Enemy");
         app.register_component::<Health>("Health");
+        app.register_component::<enemy_ai::Brain>("Brain");
         app.register_component::<Respawns>("Respawns");
         app.world.init_resource::<Score>();
         app.world.init_resource::<StartLevel>();
@@ -50,6 +52,7 @@ impl Plugin for GamePlugin {
             phase::Decide,
             (
                 drag,
+                enemy_ai::think.before(move_runner).before(turn_to_intent).before(animation::choose_clip),
                 player_fast_fall.after(player_intent),
                 move_runner.after(player_fast_fall),
                 turn_to_intent.after(player_intent),
@@ -125,7 +128,7 @@ fn restart_room(world: &mut World, _: &mut GameEvent) {
 #[derive(Component, Debug, Clone, Default, Deserialize)]
 pub struct Player;
 
-/// An enemy. A marker for now: AI and health come later.
+/// An enemy. A marker: what it does is in its Brain.
 #[derive(Component, Debug, Clone, Default, Deserialize)]
 pub struct Enemy;
 

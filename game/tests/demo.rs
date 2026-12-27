@@ -3,6 +3,7 @@
 use tinr_engine::prelude::*;
 use tinr_engine::runtime::determinism::checksum;
 use tinr_engine::scene::level::check_all;
+use tinr_game::enemy_ai::Brain;
 use tinr_game::{Circle, FromLevel, GamePlugin, Player};
 
 // What the data files say: levels/room.yaml, prefabs/player.yaml, world/box.yaml.
@@ -78,9 +79,12 @@ fn named(app: &mut App, name: &str) -> Entity {
     q.iter(&app.world).find(|(_, n)| n.as_str() == name).unwrap().0
 }
 
-/// The game after the player has fallen onto the floor.
+/// The game after the player has fallen onto the floor. The enemy only stands
+/// there: these tests are about moving (combat.rs has the AI).
 fn landed() -> App {
     let mut app = app();
+    let enemy = named(&mut app, "red");
+    app.world.entity_mut(enemy).remove::<Brain>();
     hold(&mut app, &[], 90);
     app
 }

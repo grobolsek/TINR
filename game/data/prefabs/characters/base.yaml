@@ -4,7 +4,7 @@ name: character
 components:
   Transform: {scale: 1}
   Velocity: {}
-  Intent: {}             # filled by the keys (PlayerControlled) or, later, AI
+  Intent: {}             # filled by the keys (PlayerControlled) or AI (Brain)
   Facing: {}
   Grounded: {}
   Body: {}

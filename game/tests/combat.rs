@@ -2,7 +2,9 @@
 //! room, far above its floor, on a small floor of its own.
 
 use tinr_engine::prelude::*;
-use tinr_game::{Enemy, GamePlugin, Health, Player};
+use tinr_game::combat::held_weapon;
+use tinr_game::throwing::Thrown;
+use tinr_game::{Enemy, Facing, GamePlugin, Health, Player};
 
 /// The y at which a character (64 high) stands on the test floor.
 const STAND: f32 = -2032.0;
@@ -122,4 +124,98 @@ fn the_picture_shows_what_the_player_does() {
     shows(&app, "blue_stab");
     frames(&mut app, 20);
     shows(&app, "blue_idle");
+}
+
+// ---- throwing -----------------------------------------------------------------
+
+/// Points the mouse at `aim` and presses the throw button.
+fn throw(app: &mut App, aim: Vec2) {
+    app.world.resource_mut::<RawInput>().mouse = aim;
+    press(app, "mouse_right");
+}
+
+/// The player's spear, while it is not in the hand.
+fn spear(app: &mut App) -> Option<(Vec2, Thrown)> {
+    let mut q = app.world.query::<(&Transform, &Thrown)>();
+    q.iter(&app.world).next().map(|(t, thrown)| (t.pos, thrown.clone()))
+}
+
+#[test]
+fn a_thrown_spear_is_gone_until_it_is_picked_up() {
+    let (mut app, player) = arena();
+    assert!(held_weapon(&app.world, player).is_some());
+    throw(&mut app, Vec2::new(300.0, STAND - 60.0));
+    frames(&mut app, 90);
+    let (at, thrown) = spear(&mut app).expect("it is out there");
+    assert!(thrown.landed && at.x > 200.0, "{at} {thrown:?}");
+    assert!((at.y - -2000.0).abs() < 40.0, "in the ground, at {at}");
+
+    // Nothing to attack or throw with.
+    let enemy = dummy(&mut app, -45.0);
+    app.world.get_mut::<Facing>(player).unwrap().dir = -1.0;
+    press(&mut app, "mouse_left");
+    throw(&mut app, Vec2::new(-300.0, STAND));
+    frames(&mut app, 40);
+    assert_eq!(hp(&app, enemy), 3.0);
+    app.world.despawn(enemy);
+
+    // It stays there, and walking over it puts it back in the hand.
+    frames(&mut app, 400);
+    assert_eq!(spear(&mut app).unwrap().0, at);
+    hold(&mut app, &["d"], 100);
+    assert!(spear(&mut app).is_none());
+    let weapon = held_weapon(&app.world, player).expect("in the hand again");
+    assert_eq!(app.world.get::<Collider>(weapon).unwrap().mask, ["Enemy"]);
+
+    // And it works as before.
+    frames(&mut app, 30);
+    let x = app.world.get::<Transform>(player).unwrap().pos.x;
+    let enemy = dummy(&mut app, x + 60.0);
+    press(&mut app, "mouse_left");
+    frames(&mut app, 40);
+    assert_eq!(hp(&app, enemy), 2.0);
+}
+
+#[test]
+fn a_thrown_spear_hurts_one_enemy_once_and_drops_there() {
+    let (mut app, _) = arena();
+    let (first, behind) = (dummy(&mut app, 250.0), dummy(&mut app, 320.0));
+    throw(&mut app, Vec2::new(250.0, STAND - 25.0));
+    frames(&mut app, 120);
+    assert_eq!((hp(&app, first), hp(&app, behind)), (2.0, 3.0));
+    let (at, thrown) = spear(&mut app).unwrap();
+    assert!(thrown.landed && (100.0..260.0).contains(&at.x), "{at}");
+}
+
+#[test]
+fn a_thrown_spear_does_not_go_through_walls_and_falls_down_from_them() {
+    for wall_x in [21.0, 150.0] {
+        // touching the player's side, and further away
+        let (mut app, _) = arena();
+        solid(&mut app, Vec2::new(wall_x, STAND - 200.0), Vec2::new(10.0, 464.0));
+        let enemy = dummy(&mut app, wall_x + 30.0);
+        throw(&mut app, Vec2::new(400.0, STAND - 150.0));
+        let mut furthest = f32::MIN;
+        for _ in 0..150 {
+            frames(&mut app, 1);
+            furthest = furthest.max(spear(&mut app).map_or(f32::MIN, |s| s.0.x));
+        }
+        assert_eq!(hp(&app, enemy), 3.0);
+        assert!(furthest < wall_x + 5.0, "it got to {furthest}, the wall is at {wall_x}");
+        // It is on the ground on this side, or already picked up from there.
+        assert!(spear(&mut app).is_none_or(|(at, t)| t.landed && at.y > -2040.0));
+    }
+}
+
+#[test]
+fn a_spear_that_falls_out_of_the_map_comes_back() {
+    let (mut app, player) = arena();
+    throw(&mut app, Vec2::new(1.0, -3000.0)); // up, and
+    frames(&mut app, 30);
+    let e = app.world.query_filtered::<Entity, With<Thrown>>().single(&app.world).unwrap();
+    app.world.get_mut::<Transform>(e).unwrap().pos = Vec2::new(0.0, -20000.0); // falls for a long time
+    frames(&mut app, 120);
+    assert!(held_weapon(&app.world, player).is_none());
+    frames(&mut app, 200);
+    assert!(held_weapon(&app.world, player).is_some());
 }

@@ -6,4 +6,5 @@ bindings:
   jump:       [w, up, space]
   fast_fall:  [s, down]
   attack:     [mouse_left]
+  throw:      [mouse_right]   # throws the spear at the mouse; walk over it to get it back
   toggle_hitboxes: [key0]   # show or hide the colliders, even while paused

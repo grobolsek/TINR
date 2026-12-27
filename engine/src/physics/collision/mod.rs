@@ -5,4 +5,5 @@ pub mod broad_phase;
 pub mod collide;
 pub mod collider;
 pub mod grounded;
+pub mod ray;
 pub mod sat;

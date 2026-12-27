@@ -385,13 +385,14 @@ The holder also needs a `Facing`, for the way it holds things.
 ### Weapon: something held in a hand (game)
 
 ```yaml
-Weapon: {center: [7, 0], damage: 1}
+Weapon: {center: [7, 0], damage: 1, throw_speed: 900}
 ```
 
 | Field    | |
 |----------|-|
 | `center` | default `[0, 0]`: where the weapon's middle is, measured from the hand, at angle 0 facing right |
 | `damage` | default `1`: taken from the `Health` of what it hits |
+| `throw_speed` | default `0`, it cannot be thrown: how fast it flies, in pixels per second |
 
 **Attacking.** The `attack` action (left click) plays the holder's `attack`
 animation, which moves the hand and the weapon with it. Clicking again during it
@@ -406,6 +407,14 @@ Collider's `layer` and `mask`: the player's spear is `PlayerWeapon` with mask
 `[Enemy]`; an enemy changes its spear to `EnemyWeapon` with mask `[Player]` in its
 `children:` entry. A weapon never hits its own holder, and does nothing while
 its holder is not attacking.
+
+**Throwing.** The `throw` action (right click) plays the holder's `throw`
+animation; in its `release_frame` the weapon leaves the hand and flies at the
+mouse. How much it falls on the way is the `gravity_scale` of its own `Body`. It
+hurts the first enemy it hits and drops there. Off walls and ceilings it falls
+down, and it sticks only in the ground, so that it can be reached. The hand is
+empty until the player walks over it: no attack, no throw. After 5 seconds
+in the air (it fell out of the map) it is back in the hand.
 
 The weapon must be a child of an entity with a `Hand` (in the holder's
 `children:`). Every tick its middle is put at `Hand.pos + center`, turned
@@ -555,6 +564,7 @@ Actions the code reads:
 | `fast_fall`                                    | the player's `Runner` falls faster while held in the air |
 | `drag`                                         | drags the Circle |
 | `attack`                                       | the player attacks with what it holds |
+| `throw`                                        | the player throws what it holds at the mouse |
 | `toggle_hitboxes`                              | shows or hides the colliders; works every frame, even while paused |
 
 Any other action name is allowed: it fires `Input.<name>` on the player when

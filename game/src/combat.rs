@@ -1,8 +1,7 @@
 //! Who hurts whom: attacks, what blocks them, and what damage does.
 
 use tinr_engine::physics::collision::collide::Contacts;
-use tinr_engine::physics::collision::collider::{WorldRect, WorldShape};
-use tinr_engine::physics::collision::sat::contact;
+use tinr_engine::physics::collision::ray::first_solid;
 use tinr_engine::prelude::*;
 
 use crate::animation::is_busy;
@@ -97,15 +96,6 @@ fn strike(world: &mut World, weapon: Entity, target: Entity) {
 pub fn wall_between(world: &mut World, a: Entity, b: Entity) -> bool {
     let middle = |e: Entity| world.get::<GlobalTransform>(e).map(|t| t.pos);
     let (Some(from), Some(to)) = (middle(a), middle(b)) else { return false };
-    let Some(along) = (to - from).try_normalize() else { return false }; // the same place
-    // The line as a box 1 unit thick, so the collision tests can be used on it.
-    let line = WorldShape::Rect(WorldRect {
-        center: (from + to) / 2.0,
-        half_size: Vec2::new(from.distance(to) / 2.0, 0.5),
-        axes: [along, along.perp()],
-    });
     let mut solids = world.query::<(&Collider, &Body, &GlobalTransform)>();
-    solids.iter(world).any(|(collider, body, at)| {
-        body.is_static && !collider.sensor && contact(&line, &collider.shape.place(at)).is_some()
-    })
+    first_solid(solids.iter(world), from, to).is_some()
 }

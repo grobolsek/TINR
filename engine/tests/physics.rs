@@ -379,3 +379,33 @@ fn a_wall_or_a_sensor_is_not_ground() {
         assert!(!app.world.get::<Grounded>(ball).unwrap().on_ground);
     }
 }
+
+// ---- rays -----------------------------------------------------------------------
+
+#[test]
+fn a_ray_enters_through_the_side_it_comes_from() {
+    use tinr_engine::physics::collision::ray::ray;
+    let at = |x: f32, y: f32| GlobalTransform { pos: Vec2::new(x, y), rot: 0.0, scale: 1.0 };
+    let enter = |c: &Collider, g: GlobalTransform, from: (f32, f32), to: (f32, f32)| {
+        ray(&c.shape.place(&g), from.into(), to.into()).map(|h| (h.point, h.normal))
+    };
+    // A thin, high wall at x = 50 to 60.
+    let wall = Collider::rect(10.0, 400.0);
+    let hit = enter(&wall, at(55.0, 0.0), (0.0, 0.0), (100.0, 0.0));
+    assert_eq!(hit, Some((Vec2::new(50.0, 0.0), Vec2::NEG_X)));
+    let hit = enter(&wall, at(55.0, 0.0), (100.0, 0.0), (0.0, 0.0));
+    assert_eq!(hit, Some((Vec2::new(60.0, 0.0), Vec2::X)));
+    assert_eq!(enter(&wall, at(55.0, 0.0), (0.0, 0.0), (49.0, 0.0)), None, "too short");
+    assert_eq!(enter(&wall, at(55.0, 0.0), (0.0, 300.0), (100.0, 300.0)), None, "past its end");
+    assert_eq!(enter(&wall, at(55.0, 0.0), (55.0, 0.0), (100.0, 0.0)), None, "starts inside");
+
+    let ball = Collider::circle(10.0);
+    let hit = enter(&ball, at(50.0, 0.0), (0.0, 0.0), (100.0, 0.0));
+    assert_eq!(hit, Some((Vec2::new(40.0, 0.0), Vec2::NEG_X)));
+    assert_eq!(enter(&ball, at(50.0, 20.0), (0.0, 0.0), (100.0, 0.0)), None);
+
+    let floor = Collider::plane(Vec2::NEG_Y);
+    let hit = enter(&floor, at(0.0, 50.0), (30.0, 0.0), (30.0, 100.0));
+    assert_eq!(hit, Some((Vec2::new(30.0, 50.0), Vec2::NEG_Y)));
+    assert_eq!(enter(&floor, at(0.0, 50.0), (30.0, 100.0), (30.0, 0.0)), None, "from below");
+}

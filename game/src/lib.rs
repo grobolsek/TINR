@@ -11,9 +11,11 @@ use serde::Deserialize;
 use tinr_engine::input::actions::player_intent;
 use tinr_engine::graphics::animation::animate;
 use tinr_engine::prelude::*;
+use tinr_engine::scene::transform::integrate;
 
 pub mod animation;
 pub mod combat;
+pub mod throwing;
 
 /// Pull down, in pixels per second².
 pub const GRAVITY: f32 = 1800.0;
@@ -40,7 +42,8 @@ impl Plugin for GamePlugin {
         app.world.init_resource::<StartLevel>();
         app.add_systems(phase::Startup, start_room);
         app.add_systems(phase::Update, show_score);
-        app.add_systems(phase::Gameplay, combat::weapon_hits);
+        app.add_systems(phase::Simulate, throwing::turn_thrown.after(integrate));
+        app.add_systems(phase::Gameplay, (combat::weapon_hits, throwing::thrown_hits).chain());
         // After player_intent: the Intent is this tick's, and a jump pressed this
         // tick is already waiting.
         app.add_systems(
@@ -54,6 +57,7 @@ impl Plugin for GamePlugin {
                 animation::choose_clip.after(player_intent).before(animate),
                 animation::hand_from_frame.after(animate),
                 hold_weapon.after(turn_to_intent).after(animation::hand_from_frame),
+                throwing::release.after(hold_weapon),
             ),
         );
 
@@ -61,6 +65,7 @@ impl Plugin for GamePlugin {
         bus.observe("DataReloaded", restart_room);
         bus.observe("Input.jump", buffer_jump);
         bus.observe("Input.attack", combat::start_attack);
+        bus.observe("Input.throw", throwing::start_throw);
         bus.observe("Killed", count_kill);
         bus.observe("Killed", spawn_next);
     }
@@ -242,6 +247,10 @@ pub struct Weapon {
     /// Taken from the Health of what it hits. Default 1.
     #[serde(default = "one")]
     pub damage: f32,
+    /// How fast it flies when thrown, in pixels per second. Default 0: it cannot
+    /// be thrown. How much it falls on the way is its Body's gravity_scale.
+    #[serde(default)]
+    pub throw_speed: f32,
     /// Whom the current attack has already hurt: each only once. State, not in data.
     #[serde(skip)]
     pub hurt: Vec<Entity>,

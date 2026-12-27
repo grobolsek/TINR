@@ -9,7 +9,8 @@ components:
   # center: the shaft's middle seen from the grip (pixel 12, 17): 3.5 pixels
   # along, at 2x. The grip goes in the hand, and the spear turns around it.
   # The holder's attack animation moves it, and says in which frames it hurts.
-  Weapon: {center: [7, 0], damage: 1}
+  Weapon: {center: [7, 0], damage: 1, throw_speed: 900}
+  Body: {gravity_scale: 0.5}   # only matters while it flies: half the pull, a flatter arc
   # The shaft, 30 x 3 pixels at 2x, centred on the entity like the picture.
   # A sensor: it reports Hit on enemies and never pushes. A holder can change
   # layer and mask in its children: entry (an enemy's spear hurts the player).

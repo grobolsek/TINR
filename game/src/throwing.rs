@@ -1,18 +1,23 @@
 //! Throwing what you hold. It is the weapon itself that flies, not a copy: the
-//! hand is empty until the player walks over it where it landed.
+//! hand is empty until the player goes to where it landed.
 
 use tinr_engine::physics::collision::collide::{Contacts, Touching};
 use tinr_engine::physics::collision::collider::ColliderShape;
 use tinr_engine::physics::collision::grounded::GROUND_SLOPE;
 use tinr_engine::physics::collision::ray::first_solid;
+use tinr_engine::physics::collision::sat::contact;
 use tinr_engine::prelude::*;
 
 use crate::animation::is_busy;
 use crate::combat::{damage, held_weapon, wall_between};
 use crate::{Facing, FromLevel, Hand, Health, Player, Weapon};
 
-/// In the air this long (it fell out of the map), it goes back to its thrower.
+/// In the air this long (it fell out of the map), it goes back to its thrower. So
+/// it does when it lands where the thrower cannot get to it.
 const LOST_AFTER: f32 = 5.0;
+/// How near its middle the player can pick it up, in pixels. More than touching
+/// it: it can land in a gap too low to walk into.
+const ARM: f32 = 70.0;
 /// How fast it turns after it bounced off something, in radians per second.
 const TUMBLE: f32 = 12.0;
 
@@ -26,8 +31,7 @@ pub struct Thrown {
     pub spent: bool,
     /// It is stuck in the ground and can be picked up.
     pub landed: bool,
-    /// What it was like in the hand, to be put back when it is picked up.
-    held_mask: Vec<String>,
+    /// Its scale in the hand, to be put back when it is picked up.
     held_scale: f32,
 }
 
@@ -84,14 +88,12 @@ fn launch(world: &mut World, thrower: Entity, weapon: Entity) {
     let Some(from) = world.get::<GlobalTransform>(thrower).copied() else { return };
     let Some(speed) = world.get::<Weapon>(weapon).map(|w| w.throw_speed) else { return };
     let held_scale = world.get::<Transform>(weapon).map_or(1.0, |t| t.scale);
-    let Some(held_mask) = world.get::<Collider>(weapon).map(|c| c.mask.clone()) else { return };
     if let Some(mut sprite) = world.get_mut::<Sprite>(weapon) {
         sprite.flip_x = false; // from now on it is turned, not mirrored
     }
     // From the thrower's middle, so that it cannot start behind a wall next to it.
     let at = Transform { pos: from.pos, rot: dir.to_angle(), scale: from.scale * held_scale };
-    let thrown =
-        Thrown { by: thrower, air: 0.0, spent: false, landed: false, held_mask, held_scale };
+    let thrown = Thrown { by: thrower, air: 0.0, spent: false, landed: false, held_scale };
     world.entity_mut(weapon).remove::<ChildOf>().insert((
         at,
         Velocity { v: dir * speed },
@@ -122,9 +124,8 @@ pub fn thrown_hits(world: &mut World) {
     let mut q = world.query::<(Entity, &Thrown)>();
     let all: Vec<(Entity, Thrown)> = q.iter(world).map(|(e, t)| (e, t.clone())).collect();
     for (weapon, thrown) in all {
-        let touched = touched_by(world, weapon);
         if thrown.landed {
-            if let Some(player) = touched.into_iter().find(|e| can_take(world, *e)) {
+            if let Some(player) = in_reach_of(world, weapon) {
                 pick_up(world, player, weapon);
             }
         } else if thrown.air > LOST_AFTER {
@@ -133,6 +134,7 @@ pub fn thrown_hits(world: &mut World) {
             } // else it is tried again every tick, until the hand is free
         } else {
             if !thrown.spent {
+                let touched = touched_by(world, weapon);
                 hurt_first(world, weapon, thrown.by, touched);
             }
             hit_solids(world, weapon);
@@ -173,10 +175,7 @@ fn hit_solids(world: &mut World, weapon: Entity) {
     let Some(spent) = world.get::<Thrown>(weapon).map(|t| t.spent) else { return };
     let Some(v) = world.get::<Velocity>(weapon).map(|v| v.v) else { return };
     let Some(at) = world.get::<Transform>(weapon).copied() else { return };
-    let half_length = match world.get::<Collider>(weapon).map(|c| c.shape) {
-        Some(ColliderShape::Rect { half_size }) => half_size.x * at.scale,
-        _ => 0.0,
-    };
+    let half_length = half_length(world, weapon) * at.scale;
     // From where its middle was a tick ago to its tip. While it tumbles the tip
     // is anywhere, so only its middle counts.
     let ahead = if spent { 0.0 } else { half_length };
@@ -209,16 +208,70 @@ fn bounce(world: &mut World, weapon: Entity, v: Vec2) {
     }
 }
 
-/// It sticks in the ground at `place`, where the player can take it.
+/// It sticks in the ground at `place`, where the player can take it. If there is
+/// no room for the thrower anywhere near, it counts as lost, and comes back.
 fn land(world: &mut World, weapon: Entity, place: Transform) {
+    let Some(by) = world.get::<Thrown>(weapon).map(|t| t.by) else { return };
+    let goal = goal(world, weapon, &place);
+    let room = has_room(world, by, goal);
     if let Some(mut thrown) = world.get_mut::<Thrown>(weapon) {
-        thrown.landed = true;
-    }
-    if let Some(mut collider) = world.get_mut::<Collider>(weapon) {
-        collider.mask = vec!["*".into()]; // so that it touches the player
+        if room {
+            thrown.landed = true;
+        } else {
+            thrown.air = f32::INFINITY;
+        }
     }
     // Nothing without a Velocity falls.
     world.entity_mut(weapon).insert(place).remove::<Velocity>();
+}
+
+/// From its middle to its tip, at scale 1.
+fn half_length(world: &World, weapon: Entity) -> f32 {
+    match world.get::<Collider>(weapon).map(|c| c.shape) {
+        Some(ColliderShape::Rect { half_size }) => half_size.x,
+        _ => 0.0,
+    }
+}
+
+/// Where a player reaches for a weapon that is stuck at `place`: just above the
+/// ground at its tip. Not its middle, which can be inside a step it leans on.
+fn goal(world: &World, weapon: Entity, place: &Transform) -> Vec2 {
+    let tip = Vec2::from_angle(place.rot) * half_length(world, weapon) * place.scale;
+    place.pos + tip - world.resource::<Gravity>().down_dir() * 16.0
+}
+
+/// Whether `body` fits anywhere from where it could reach `goal`. Tries places
+/// 8 px apart; one it does not try is at most a few pixels bigger than the body.
+fn has_room(world: &mut World, body: Entity, goal: Vec2) -> bool {
+    let Some(shape) = world.get::<Collider>(body).map(|c| c.shape) else { return true };
+    let scale = world.get::<GlobalTransform>(body).map_or(1.0, |t| t.scale);
+    let mut query = world.query::<(&Collider, &Body, &GlobalTransform)>();
+    let solids: Vec<_> =
+        query.iter(world).filter(|(c, b, _)| b.is_static && !c.sensor).collect();
+    let steps = (ARM / 8.0) as i32;
+    (-steps..=steps).any(|i| {
+        (-steps..=steps).any(|j| {
+            let at = goal + Vec2::new(i as f32, j as f32) * 8.0;
+            let placed = shape.place(&GlobalTransform { pos: at, rot: 0.0, scale });
+            at.distance(goal) <= ARM
+                && first_solid(solids.iter().copied(), at, goal).is_none()
+                && !solids.iter().any(|(c, _, g)| contact(&placed, &c.shape.place(g)).is_some())
+        })
+    })
+}
+
+/// A player that can pick up a landed `weapon`: near enough, no wall in between.
+fn in_reach_of(world: &mut World, weapon: Entity) -> Option<Entity> {
+    let at = *world.get::<Transform>(weapon)?;
+    let goal = goal(world, weapon, &at);
+    let mut players = world.query_filtered::<(Entity, &GlobalTransform), With<Player>>();
+    let near: Vec<(Entity, Vec2)> = players.iter(world).map(|(e, t)| (e, t.pos)).collect();
+    let mut solids = world.query::<(&Collider, &Body, &GlobalTransform)>();
+    near.into_iter()
+        .filter(|(_, from)| from.distance(goal) <= ARM)
+        .filter(|(_, from)| first_solid(solids.iter(world), *from, goal).is_none())
+        .map(|(e, _)| e)
+        .find(|e| can_take(world, *e))
 }
 
 /// The player, with a hand that is free and not still busy throwing.
@@ -235,9 +288,6 @@ fn can_take(world: &World, e: Entity) -> bool {
 /// `weapon` is in the hand again, as it was before the throw.
 fn pick_up(world: &mut World, holder: Entity, weapon: Entity) {
     let Some(thrown) = world.get::<Thrown>(weapon).cloned() else { return };
-    if let Some(mut collider) = world.get_mut::<Collider>(weapon) {
-        collider.mask = thrown.held_mask;
-    }
     // Its place is now relative to the holder; hold_weapon does the rest.
     let pos = world.get::<Hand>(holder).map_or(Vec2::ZERO, |h| h.pos);
     let at = Transform { pos, rot: 0.0, scale: thrown.held_scale };

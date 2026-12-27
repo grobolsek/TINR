@@ -298,3 +298,23 @@ fn an_enemy_stops_at_a_ledge() {
     assert_eq!(mode(&app, e), Mode::Chase, "it does see the player");
     assert!((200.0..240.0).contains(&at.x) && (at.y - (STAND - 64.0)).abs() < 1.0, "{at}");
 }
+
+#[test]
+fn a_spear_that_lands_where_the_player_does_not_fit_comes_back() {
+    let (mut app, player) = arena();
+    // A gap 50 high under a long ceiling, from x = 100 to 700: the player is 64 high.
+    solid(&mut app, Vec2::new(400.0, -2060.0), Vec2::new(600.0, 20.0));
+    app.world.get_mut::<Transform>(player).unwrap().pos.x = 40.0;
+    frames(&mut app, 5);
+    throw(&mut app, Vec2::new(400.0, STAND + 5.0));
+    let mut furthest = f32::MIN;
+    for _ in 0..90 {
+        frames(&mut app, 1);
+        if let Some((at, thrown)) = spear(&mut app) {
+            assert!(!thrown.landed, "it stays at {at}");
+            furthest = furthest.max(at.x);
+        }
+    }
+    assert!(furthest > 200.0, "it did fly into the gap: {furthest}");
+    assert!(held_weapon(&app.world, player).is_some());
+}

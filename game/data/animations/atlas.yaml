@@ -404,7 +404,7 @@ weapons:
     y: 288
     w: 32
     h: 32
-  spear_thrown:
+  sword:
     x: 64
     y: 288
     w: 32

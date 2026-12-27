@@ -42,6 +42,9 @@ pub struct Sprite {
     /// Where it is drawn relative to the entity, in pixels at scale 1. Turns
     /// and scales with the entity; x is mirrored with `flip_x`. Colliders do not move.
     pub offset: Vec2,
+    /// Turns only the picture, in degrees, for one that is not drawn the way the
+    /// entity points. Mirrored with `flip_x`.
+    pub angle: f32,
 }
 
 impl Default for Sprite {
@@ -57,6 +60,7 @@ impl Default for Sprite {
             flip_x: false,
             slice: None,
             offset: Vec2::ZERO,
+            angle: 0.0,
         }
     }
 }

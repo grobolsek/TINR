@@ -46,4 +46,4 @@ regions:
   blue_throw_4: [128, 256, 32, 32]
   spear:        [0, 288, 32, 32]
   slash:        [32, 288, 32, 32]
-  spear_thrown: [64, 288, 32, 32]
+  sword:        [64, 288, 32, 32]   # points up at 45 degrees; slash is the same one in a swing

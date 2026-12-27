@@ -306,6 +306,7 @@ fn draw_picture(
     t: &GlobalTransform,
 ) {
     let size = sprite.size * t.scale;
+    let own_turn = if sprite.flip_x { -sprite.angle } else { sprite.angle }.to_radians();
     let Region { x, y, w, h } = region;
     let whole = Rect::new(x as f32, y as f32, w as f32, h as f32);
     // `at` is the part's top-left corner, measured from the picture's; both unturned.
@@ -315,7 +316,7 @@ fn draw_picture(
         let params = DrawTextureParams {
             source: Some(source),
             dest_size: Some(part),
-            rotation: t.rot,
+            rotation: t.rot + own_turn,
             pivot: Some(center), // every part turns around the picture's center
             flip_x: sprite.flip_x,
             ..Default::default()

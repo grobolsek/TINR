@@ -12,7 +12,7 @@ data/
 │   ├── camera.yaml     follows the player through a level bigger than the window
 │   ├── characters/     base.yaml: what the player and every enemy have
 │   ├── enemies/        enemies (red)
-│   ├── items/          things characters hold (spear)
+│   ├── items/          things characters hold (spear, sword)
 │   ├── ruins/          the pieces of the big map, with scenery/ and far/ (background)
 │   └── world/          walls, floor, platforms
 ├── atlases/            pictures: one PNG plus a YAML that names its parts
@@ -111,13 +111,13 @@ name: red
 components:
   Enemy: {}
   Runner: {run_speed: 130}   # merged: the rest comes from the base
-  Brain: {sight: [350, 100], attack_range: 60, wind_up: 0.25, rest: 1.1}
+  Brain: {sight: [350, 100], attack_range: 48, wind_up: 0.25, rest: 1.1}
   Facing: {dir: -1}          # starts looking left
   Collider: {layer: Enemy}   # merged: shape and size come from the base
   Hand: {}
   Sprite: {atlas: chars, region: red_idle_0, size: [64, 64], layer: 1}
 children:
-  - prefab: items/spear
+  - prefab: items/sword
     components: {Collider: {layer: EnemyWeapon, mask: [Player]}}
 ```
 
@@ -186,6 +186,7 @@ Sprite: {atlas: chars, region: blue_idle_0, size: [64, 64], layer: 1, offset: [0
 | `flip_x` | `false`       | draw it mirrored left to right |
 | `slice`  | none          | `[left, top, right, bottom]`: fill `size` by repeating the picture instead of stretching it (see below) |
 | `offset` | `[0, 0]`      | where it is drawn relative to the entity; turns and scales with it, x is mirrored with `flip_x`. The Collider does not move. |
+| `angle`  | `0`           | turns only the picture, in degrees, for one that is not drawn pointing right; mirrored with `flip_x` |
 
 `atlas` and `region` go together: with both, the picture is drawn instead of the
 shape. A missing atlas or a region it does not have is reported at startup, with
@@ -405,7 +406,7 @@ does nothing.
 already inside it when the attack began. Something solid and static between the
 middles of the holder and the target blocks the hit. Who it can hit is set by the
 Collider's `layer` and `mask`: the player's spear is `PlayerWeapon` with mask
-`[Enemy]`; an enemy changes its spear to `EnemyWeapon` with mask `[Player]` in its
+`[Enemy]`; an enemy changes its sword to `EnemyWeapon` with mask `[Player]` in its
 `children:` entry. A weapon never hits its own holder, and does nothing while
 its holder is not attacking.
 
@@ -414,8 +415,9 @@ animation; in its `release_frame` the weapon leaves the hand and flies at the
 mouse. How much it falls on the way is the `gravity_scale` of its own `Body`. It
 hurts the first enemy it hits and drops there. Off walls and ceilings it falls
 down, and it sticks only in the ground, so that it can be reached. The hand is
-empty until the player walks over it: no attack, no throw. After 5 seconds
-in the air (it fell out of the map) it is back in the hand.
+empty until the player goes there (70 px is near enough): no attack, no throw. After 5 seconds
+in the air (it fell out of the map), or when it lands in a gap too low for the
+player to get to, it is back in the hand.
 
 The weapon must be a child of an entity with a `Hand` (in the holder's
 `children:`). Every tick its middle is put at `Hand.pos + center`, turned
@@ -435,7 +437,7 @@ where the picture sits around that middle. For the spear, with 2x pixels:
 ### Brain: enemy AI (game)
 
 ```yaml
-Brain: {sight: [350, 100], attack_range: 60, wind_up: 0.25, rest: 1.1}
+Brain: {sight: [350, 100], attack_range: 48, wind_up: 0.25, rest: 1.1}
 ```
 
 It fills the `Intent`, as the keys do for the player, so it needs what a
@@ -526,7 +528,7 @@ regions:
 Every region must lie inside the image; that is checked at startup. A Sprite
 uses a picture with `atlas: <yaml name>` and `region: <region name>`.
 `chars.yaml` has the characters' frames (`red_*`, `blue_*`: idle, run, jump,
-attack/stab/throw) and the weapons (`spear`, `slash`, `spear_thrown`).
+attack/stab/throw) and the weapons (`spear`, `slash`, `sword`).
 
 ### `ruins`: made from tinr-assets
 

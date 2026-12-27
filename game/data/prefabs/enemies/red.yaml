@@ -5,14 +5,14 @@ name: red
 components:
   Enemy: {}
   Runner: {run_speed: 130}   # half as fast as the player
-  # Sees 350 to each side and 100 up and down; attacks from 60 away.
-  Brain: {sight: [350, 100], attack_range: 60, wind_up: 0.25, rest: 1.1}
+  # Sees 350 to each side and 100 up and down; attacks from 48 away (the sword reaches 58).
+  Brain: {sight: [350, 100], attack_range: 48, wind_up: 0.25, rest: 1.1}
   Facing: {dir: -1}        # starts looking left
   Collider: {layer: Enemy}
   Hand: {}   # where it holds its weapon: the animation moves it
   Animator: {clips: {idle: red_idle, run: red_run, jump: red_jump, attack: red_attack}}
   Sprite: {atlas: chars, region: red_idle_0, size: [64, 64], layer: 1}
 children:
-  - prefab: items/spear
-    # The same spear, but this one hurts the player.
+  - prefab: items/sword
+    # This one hurts the player.
     components: {Collider: {layer: EnemyWeapon, mask: [Player]}}

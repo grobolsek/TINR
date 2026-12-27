@@ -1,0 +1,6 @@
+# A short bridge: the deck is rows 0-2 of the 25x9 picture.
+extends: ruins/solid
+name: bridge
+components:
+  Collider: {shape: rect, size: [25, 3], layer: World}
+  Sprite: {atlas: ruins, region: bridge_2, size: [25, 9], offset: [0, 3]}

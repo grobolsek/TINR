@@ -1,0 +1,4 @@
+extends: ruins/scenery/base
+name: plant twig
+components:
+  Sprite: {atlas: ruins, region: plant_twig, size: [6, 27], offset: [0, -13.5]}

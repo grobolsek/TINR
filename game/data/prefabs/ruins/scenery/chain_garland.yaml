@@ -1,0 +1,5 @@
+# Hangs: `at` is the middle of its top edge.
+extends: ruins/scenery/base
+name: chain garland
+components:
+  Sprite: {atlas: ruins, region: chain_garland, size: [36, 25], offset: [0, 12.5]}

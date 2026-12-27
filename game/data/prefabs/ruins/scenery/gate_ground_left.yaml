@@ -1,0 +1,5 @@
+# The same ground mirrored: the sign is on the left.
+extends: ruins/scenery/base
+name: gate ground
+components:
+  Sprite: {atlas: ruins, region: gate_ground, size: [107, 82], offset: [-53.5, 41], flip_x: true, layer: -3}

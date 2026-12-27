@@ -1,0 +1,4 @@
+extends: ruins/scenery/base
+name: target sign
+components:
+  Sprite: {atlas: ruins, region: target_sign, size: [17, 35], offset: [0, -17.5]}

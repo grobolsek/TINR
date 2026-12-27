@@ -1,0 +1,7 @@
+# A piece of bridge: only the deck (rows 0-2 of the 33x10 picture) is solid, the
+# struts under it are not.
+extends: ruins/solid
+name: bridge
+components:
+  Collider: {shape: rect, size: [33, 3], layer: World}
+  Sprite: {atlas: ruins, region: bridge_3, size: [33, 10], offset: [0, 3.5]}

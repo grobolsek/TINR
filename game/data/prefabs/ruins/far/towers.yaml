@@ -1,0 +1,4 @@
+extends: ruins/far/base
+name: far towers
+components:
+  Sprite: {atlas: ruins, region: far_towers, size: [120, 210], layer: -40}

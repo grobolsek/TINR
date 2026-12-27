@@ -1,0 +1,6 @@
+# A thin ledge: rows 0-7 of the 27x12 picture are solid, below that it crumbles.
+extends: ruins/solid
+name: ledge
+components:
+  Collider: {shape: rect, size: [27, 8], layer: World}
+  Sprite: {atlas: ruins, region: ledge_thin_4, size: [27, 12], offset: [0, 2]}

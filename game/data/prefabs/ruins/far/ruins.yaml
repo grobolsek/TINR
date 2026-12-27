@@ -1,0 +1,6 @@
+# The artist's far layer.
+extends: ruins/far/base
+name: far ruins
+components:
+  Parallax: {factor: 0.3}
+  Sprite: {atlas: ruins, region: far, size: [418, 176], layer: -45}

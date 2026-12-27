@@ -1,0 +1,4 @@
+extends: ruins/scenery/base
+name: pillar mossy
+components:
+  Sprite: {atlas: ruins, region: pillar_mossy, size: [16, 57], offset: [0, -28.5]}

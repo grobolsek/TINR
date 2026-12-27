@@ -1,0 +1,13 @@
+# The big overhang, for a right wall: its leg runs down along it. The slab is
+# rows 3-16 of the 59x32 picture; the leg (10 wide, rows 17-31) is a child,
+# because an entity has only one Collider.
+extends: ruins/solid
+name: overhang
+components:
+  Collider: {shape: rect, size: [59, 14], layer: World}
+  Sprite: {atlas: ruins, region: platform_wide, size: [59, 32], offset: [0, 6]}
+children:
+  - prefab: world/solid
+    components:
+      Transform: {pos: [24.5, 14.5]}
+      Collider: {shape: rect, size: [10, 15], layer: World}

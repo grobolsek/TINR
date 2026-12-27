@@ -1,0 +1,6 @@
+# One arch of a viaduct; put them 56 art pixels (224) apart. `at` is the middle
+# of its road (row 2 of the picture). What you walk on is a `ruins/unseen`.
+extends: ruins/scenery/base
+name: arch
+components:
+  Sprite: {atlas: ruins, region: ground_arch, size: [57, 34], offset: [0, 15], layer: -3}

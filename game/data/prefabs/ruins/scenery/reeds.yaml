@@ -1,0 +1,5 @@
+# In front of the characters, like the grass.
+extends: ruins/scenery/base
+name: reeds
+components:
+  Sprite: {atlas: ruins, region: reeds, size: [38, 18], offset: [0, -9], layer: 3}

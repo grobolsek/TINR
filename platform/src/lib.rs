@@ -8,14 +8,15 @@ use macroquad::prelude::*;
 use tinr_engine::bevy_ecs::prelude::*;
 use tinr_engine::bevy_ecs::resource::IsResource;
 use tinr_engine::graphics::atlas::{Atlases, Region};
+use tinr_engine::graphics::camera::{Parallax, View};
 use tinr_engine::graphics::debug::DebugDraw;
 use tinr_engine::graphics::hud::Hud;
-use tinr_engine::graphics::sprite::{Shape, Sprite};
+use tinr_engine::graphics::sprite::{Shape, Sprite, slice_axis};
 use tinr_engine::input::actions::InputBindings;
 use tinr_engine::input::raw::RawInput;
 use tinr_engine::physics::collision::collider::{Body, Collider, WorldShape};
 use tinr_engine::runtime::app::{App, phase};
-use tinr_engine::runtime::determinism::checksum;
+use tinr_engine::runtime::determinism::{Seq, checksum};
 use tinr_engine::runtime::log::Log;
 use tinr_engine::runtime::time::Time;
 use tinr_engine::scene::level::check_all;
@@ -84,9 +85,17 @@ pub fn run(config: Config, setup: impl FnOnce(&mut App) + 'static) {
     });
 }
 
-/// Copies Macroquad's keyboard and mouse state into the RawInput resource.
+/// The middle of the window, in pixels: where the View's center is drawn.
+fn middle() -> Vec2 {
+    vec2(screen_width(), screen_height()) / 2.0
+}
+
+/// Copies the window's size into the View, and Macroquad's keyboard and mouse
+/// state into the RawInput resource.
 fn read_input(world: &mut World) {
-    let center = vec2(screen_width(), screen_height()) / 2.0;
+    let mut view = world.resource_mut::<View>();
+    view.size = vec2(screen_width(), screen_height());
+    let looks_at = view.center;
     let mut input = world.resource_mut::<RawInput>();
     input.down = get_keys_down().iter().map(key_name).collect();
     input.pressed = get_keys_pressed().iter().map(key_name).collect();
@@ -99,7 +108,7 @@ fn read_input(world: &mut World) {
         }
     }
     let (mx, my) = mouse_position();
-    input.mouse = vec2(mx, my) - center;
+    input.mouse = vec2(mx, my) - middle() + looks_at; // the world point under it
 }
 
 /// KeyCode::Space -> "space", KeyCode::F5 -> "f5", KeyCode::A -> "a".
@@ -220,32 +229,38 @@ impl Args {
     }
 }
 
+/// Every Sprite, the lower layers first; on the same layer, the ones spawned
+/// later (further down in the level) are on top.
 fn draw_sprites(
     time: Res<Time>,
+    view: Res<View>,
     atlases: Res<Atlases>,
     mut textures: Local<HashMap<PathBuf, Texture2D>>,
-    sprites: Query<(&GlobalTransform, &PrevGlobal, &Sprite)>,
+    sprites: Query<(&GlobalTransform, &PrevGlobal, &Sprite, Option<&Parallax>, &Seq)>,
 ) {
     // A reload compiled the atlases again: load their images again too.
     if atlases.is_changed() {
         textures.clear();
     }
     clear_background(Color::from_rgba(30, 32, 40, 255));
-    // World origin at the screen center.
-    let center = vec2(screen_width(), screen_height()) / 2.0;
     let alpha = time.alpha as f32;
 
     let mut list: Vec<_> = sprites.iter().collect();
-    list.sort_by_key(|(_, _, s)| s.layer);
-    for (global, prev, sprite) in list {
+    list.sort_by_key(|(_, _, sprite, _, seq)| (sprite.layer, **seq));
+    for (global, prev, sprite, parallax, _) in list {
         let t = prev.0.unwrap_or(*global).lerp(global, alpha);
         // The offset is mirrored with the picture, then scaled and turned with the entity.
         let mirror = if sprite.flip_x { -1.0 } else { 1.0 };
         let offset = vec2(sprite.offset.x * mirror, sprite.offset.y) * t.scale;
-        let p = t.pos + Vec2::from_angle(t.rot).rotate(offset) + center;
+        let seen_at = view.project(t.pos, parallax.map_or(1.0, |p| p.factor));
+        // Whole pixels: pictures side by side then never show a gap while the camera moves.
+        let p = (middle() + seen_at + Vec2::from_angle(t.rot).rotate(offset)).round();
+        let reach = sprite.size.length().max(sprite.radius) * t.scale; // at least its corners
+        if (p - middle()).abs().cmpgt(middle() + reach).any() {
+            continue; // outside the window
+        }
         if let Some((texture, region)) = picture(sprite, &atlases, &mut textures) {
-            let size = sprite.size * t.scale;
-            draw_picture(&texture, region, p, size, t.rot, sprite.flip_x);
+            draw_picture(&texture, region, p, sprite, &t);
             continue;
         }
         let [r, g, b] = sprite.color;
@@ -281,26 +296,43 @@ fn picture(
     Some((textures[path].clone(), region))
 }
 
-/// One region of a texture, drawn `size` large with its center at `center`,
-/// turned by `rot` around that center, and mirrored left to right if `flip_x`.
+/// One region of a texture, as large as the Sprite says, with its center at
+/// `center`, turned around that center, and mirrored left to right if flip_x.
 fn draw_picture(
     texture: &Texture2D,
     region: Region,
     center: Vec2,
-    size: Vec2,
-    rot: f32,
-    flip_x: bool,
+    sprite: &Sprite,
+    t: &GlobalTransform,
 ) {
-    let corner = center - size / 2.0; // draw_texture_ex takes the top-left corner
+    let size = sprite.size * t.scale;
     let Region { x, y, w, h } = region;
-    let params = DrawTextureParams {
-        source: Some(Rect::new(x as f32, y as f32, w as f32, h as f32)),
-        dest_size: Some(size),
-        rotation: rot, // pivot None: turns around the center
-        flip_x,
-        ..Default::default()
+    let whole = Rect::new(x as f32, y as f32, w as f32, h as f32);
+    // `at` is the part's top-left corner, measured from the picture's; both unturned.
+    let draw_part = |source: Rect, at: Vec2, part: Vec2| {
+        let x = if sprite.flip_x { size.x - at.x - part.x } else { at.x };
+        let corner = center - size / 2.0 + vec2(x, at.y);
+        let params = DrawTextureParams {
+            source: Some(source),
+            dest_size: Some(part),
+            rotation: t.rot,
+            pivot: Some(center), // every part turns around the picture's center
+            flip_x: sprite.flip_x,
+            ..Default::default()
+        };
+        draw_texture_ex(texture, corner.x, corner.y, WHITE, params); // WHITE: no tint
     };
-    draw_texture_ex(texture, corner.x, corner.y, WHITE, params); // WHITE: no tint
+    let Some([left, top, right, bottom]) = sprite.slice.map(|s| s.map(|px| px as f32)) else {
+        return draw_part(whole, Vec2::ZERO, size); // stretched to its size
+    };
+    for row in slice_axis(whole.h, top, bottom, sprite.size.y) {
+        for column in slice_axis(whole.w, left, right, sprite.size.x) {
+            let (x, y) = (whole.x + column.from, whole.y + row.from);
+            let source = Rect::new(x, y, column.len, row.len);
+            let (at, part) = (vec2(column.at, row.at), vec2(column.len, row.len));
+            draw_part(source, at * t.scale, part * t.scale);
+        }
+    }
 }
 
 /// The Hud's lines, top-left, over everything else. draw_text's y is the
@@ -321,15 +353,21 @@ fn toggle_debug(raw: Res<RawInput>, bindings: Res<InputBindings>, mut debug: Res
 /// Collider outlines on top of the sprites, interpolated the same way, so they
 /// line up with what is drawn. Green: bodies; cyan: no Body (reports only);
 /// yellow: sensors. A plane is a long line with a short tick along its normal.
+/// Also the world position under the mouse: what to write as `at` in a level.
 fn draw_hitboxes(
     debug: Res<DebugDraw>,
     time: Res<Time>,
+    view: Res<View>,
     colliders: Query<(&GlobalTransform, &PrevGlobal, &Collider, Option<&Body>)>,
 ) {
     if !debug.hitboxes {
         return;
     }
-    let center = vec2(screen_width(), screen_height()) / 2.0;
+    let center = middle() - view.center; // where the world's (0, 0) is drawn
+    let mouse = Vec2::from(mouse_position());
+    let Vec2 { x, y } = mouse - center;
+    draw_text(format!("{x:.0}, {y:.0}"), mouse.x + 16.0, mouse.y, 24.0, WHITE);
+
     let alpha = time.alpha as f32;
     for (global, prev, collider, body) in &colliders {
         let t = prev.0.unwrap_or(*global).lerp(global, alpha);

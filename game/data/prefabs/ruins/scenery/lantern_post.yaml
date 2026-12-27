@@ -1,0 +1,4 @@
+extends: ruins/scenery/base
+name: lantern post
+components:
+  Sprite: {atlas: ruins, region: lantern_post, size: [7, 20], offset: [0, -10]}

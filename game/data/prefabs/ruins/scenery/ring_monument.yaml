@@ -1,0 +1,4 @@
+extends: ruins/scenery/base
+name: ring monument
+components:
+  Sprite: {atlas: ruins, region: ring_monument, size: [38, 76], offset: [0, -38], layer: -8}

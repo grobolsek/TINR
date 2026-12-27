@@ -1,0 +1,111 @@
+{
+  "frame_size": {
+    "32px": [
+      32,
+      32
+    ],
+    "256px": [
+      256,
+      256
+    ]
+  },
+  "note": "hand = pixel where the weapon sprite (sword / spear) attaches, in 32px coords; multiply by 8 for 256px. Feet stand on row 29.",
+  "characters": {
+    "enemy": {
+      "idle": [
+        {
+          "file": "enemy-idle-1.png"
+        }
+      ],
+      "move": [
+        {
+          "file": "enemy-move-1.png"
+        },
+        {
+          "file": "enemy-move-2.png"
+        },
+        {
+          "file": "enemy-move-3.png"
+        }
+      ],
+      "attack": [
+        {
+          "file": "enemy-attack-1.png",
+          "hand": [
+            10,
+            7
+          ]
+        },
+        {
+          "file": "enemy-attack-2.png",
+          "hand": [
+            21,
+            16
+          ]
+        },
+        {
+          "file": "enemy-attack-3.png",
+          "hand": [
+            19,
+            16
+          ]
+        }
+      ]
+    },
+    "player": {
+      "idle": [
+        {
+          "file": "player-idle-1.png"
+        }
+      ],
+      "move": [
+        {
+          "file": "player-move-1.png"
+        },
+        {
+          "file": "player-move-2.png"
+        },
+        {
+          "file": "player-move-3.png"
+        }
+      ],
+      "attack": [
+        {
+          "file": "player-attack-1.png",
+          "hand": [
+            22,
+            20
+          ]
+        },
+        {
+          "file": "player-attack-2.png",
+          "hand": [
+            22,
+            18
+          ]
+        },
+        {
+          "file": "player-attack-3.png",
+          "hand": [
+            29,
+            12
+          ]
+        },
+        {
+          "file": "player-attack-4.png",
+          "hand": [
+            23,
+            15
+          ]
+        },
+        {
+          "file": "player-attack-5.png",
+          "hand": [
+            21,
+            18
+          ]
+        }
+      ]
+    }
+  }
+}

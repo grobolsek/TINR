@@ -1,9 +1,11 @@
-//! Levels: lists of prefabs to spawn, each with a position and changed components.
+//! Levels: lists of prefabs to spawn, each with a position, a size and changed
+//! components.
 //!
 //! ```yaml
 //! spawns:
 //!   - {prefab: player, at: [0, 120]}
-//!   - {prefab: world/wall, at: [0, 285], components: {Sprite: {size: [800, 30]}}}
+//!   - {prefab: world/wall, at: [0, 285], size: [800, 30]}
+//!   - {prefab: world/wall, at: [0, 0], components: {Sprite: {color: [200, 0, 0]}}}
 //! ```
 
 use std::collections::HashSet;
@@ -13,10 +15,12 @@ use bevy_ecs::prelude::*;
 use crate::Vec2;
 use crate::assets::server::Assets;
 use crate::data::de::from_data;
-use crate::data::tree::{Data, DataError};
+use crate::data::tree::{Data, DataError, DataKind, Key};
 use crate::graphics::atlas::{atlas, check_sprite};
 use crate::input::actions::read_bindings;
-use crate::scene::prefab::{build_overrides, merged_over, prefab, prefab_named, spawn_prefab_with};
+use crate::scene::prefab::{
+    Prefab, build_overrides, merge, merged_over, prefab, prefab_named, spawn_prefab_with,
+};
 
 /// One entry of `spawns:`, checked.
 pub struct SpawnSpec {
@@ -25,10 +29,10 @@ pub struct SpawnSpec {
     pub components: Option<Data>,
 }
 
-const SPAWN_KEYS: [&str; 3] = ["at", "components", "prefab"];
+const SPAWN_KEYS: [&str; 4] = ["at", "components", "prefab", "size"];
 
 /// Reads the level `key` (levels/key.yaml) and checks every entry: the prefab
-/// exists and compiles, `at` is [x, y], the changed components are valid.
+/// exists and compiles, `at` and `size` are [x, y], the changed components are valid.
 /// Nothing is spawned.
 pub fn level(world: &mut World, key: &str) -> Result<Vec<SpawnSpec>, DataError> {
     let data = world.resource_mut::<Assets>().load(&format!("levels/{key}"))?;
@@ -40,7 +44,7 @@ pub fn level(world: &mut World, key: &str) -> Result<Vec<SpawnSpec>, DataError> 
         item.map_of("spawn", &SPAWN_KEYS)?;
         let compiled = prefab_named(world, item, "prefab")?;
         let at = item.get("at").map(from_data::<Vec2>).transpose()?;
-        let components = item.get("components").cloned();
+        let components = changed_components(&compiled, item)?;
         if let Some(overrides) = &components {
             build_overrides(world, &compiled, overrides)?;
             for (k, v) in overrides.map("components")? {
@@ -53,6 +57,31 @@ pub fn level(world: &mut World, key: &str) -> Result<Vec<SpawnSpec>, DataError> 
         specs.push(SpawnSpec { prefab: compiled.key.clone(), at, components });
     }
     Ok(specs)
+}
+
+/// The components an entry changes: its `components:`, plus its `size:` as the
+/// size of the prefab's Sprite and of its Collider, whichever it has, so that what
+/// you see and what you bump into cannot differ. A size in `components:` wins.
+fn changed_components(prefab: &Prefab, item: &Data) -> Result<Option<Data>, DataError> {
+    let components = item.get("components").cloned();
+    let Some(size) = item.get("size") else { return Ok(components) };
+    from_data::<Vec2>(size)?; // two numbers, or an error at this line
+
+    let key = |name: &str| Key { name: name.to_string(), loc: size.loc.clone() };
+    let map = |entries| Data { kind: DataKind::Map(entries), loc: size.loc.clone() };
+    let sized: Vec<(Key, Data)> = ["Collider", "Sprite"]
+        .into_iter()
+        .filter(|name| prefab.components.contains_key(*name))
+        .map(|name| (key(name), map(vec![(key("size"), size.clone())])))
+        .collect();
+    if sized.is_empty() {
+        let msg = format!("size: '{}' has no Sprite and no Collider", prefab.key);
+        return Err(DataError::new(&size.loc, msg));
+    }
+    Ok(Some(match components {
+        Some(components) => merge(&map(sized), &components),
+        None => map(sized),
+    }))
 }
 
 /// Spawns a level. Every entry is checked before the first one is spawned, so a

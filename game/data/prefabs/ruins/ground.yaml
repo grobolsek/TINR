@@ -1,0 +1,8 @@
+# Rock with moss on top, as big as the level says (`size`, in art pixels). The
+# picture is sliced: the moss, the ragged sides and the corners keep their size,
+# the rock between them repeats.
+extends: ruins/solid
+name: ground
+components:
+  Collider: {shape: rect, size: [179, 116], layer: World}
+  Sprite: {atlas: ruins, region: ground, size: [179, 116], slice: [8, 16, 8, 4], layer: -2}

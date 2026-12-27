@@ -1,0 +1,6 @@
+# A short ledge: rows 0-6 of the 22x9 picture are solid.
+extends: ruins/solid
+name: ledge
+components:
+  Collider: {shape: rect, size: [22, 7], layer: World}
+  Sprite: {atlas: ruins, region: ledge_thin_5, size: [22, 9], offset: [0, 1]}

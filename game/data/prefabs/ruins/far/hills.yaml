@@ -1,0 +1,7 @@
+# The ground in the distance, wide enough for the whole map. `at` is its top edge;
+# everything below is hill, which hides where the far pictures end.
+extends: ruins/far/base
+name: hills
+components:
+  Parallax: {factor: 0.3}
+  Sprite: {atlas: ruins, region: hills, size: [2560, 640], offset: [0, 294], slice: [0, 40, 0, 0], layer: -44}

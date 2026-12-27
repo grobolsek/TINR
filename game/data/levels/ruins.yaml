@@ -1,0 +1,590 @@
+# The ruins: 13312 units wide and 2960 high (y points down).
+#
+# Changing it: save this file while the game runs and the map restarts with it.
+# With the hitboxes on (key 0) the mouse shows the position to write as `at`.
+# - `at` is in units, `size` in art pixels; one art pixel is 4 units.
+# - `at` is the middle of what is solid (ground, ledges, bridges) and the foot of
+#   scenery and pillars. Enemies: 34 above the ground they stand on.
+# - The highest jump is 130 units, so put steps at most 112 (28 art pixels) apart;
+#   the widest jump is about 200.
+# - Let pieces of rock overlap by 10 art pixels: their sides are ragged.
+# - Solid pieces of the same height side by side need a `ruins/road` over them.
+# - On the same layer, what is further down in this file is drawn on top.
+spawns:
+  - {prefab: camera, components: {Camera: {bounds: [0, -1520, 13312, 1440]}}}
+
+  # ---- far away ----------------------------------------------------------------------------
+  # `at`: where the camera is when it has them in the middle of the window
+  - {prefab: ruins/far/sky, at: [0, 0]}
+  - {prefab: ruins/far/moon, at: [2136, -8516]}
+  - {prefab: ruins/far/ruins, at: [836, 57]}
+  - {prefab: ruins/far/ruins, at: [5900, 57], components: {Sprite: {flip_x: true}}}
+  - {prefab: ruins/far/ruins, at: [10900, 57]}
+  - {prefab: ruins/far/hills, at: [6656, 917]}
+  - {prefab: ruins/far/towers, at: [2300, 4]}
+  - {prefab: ruins/far/aqueduct, at: [4500, -116]}
+  - {prefab: ruins/far/aqueduct, at: [4180, 640], components: {Parallax: {factor: 0.7}, Sprite: {layer: -38, flip_x: true}}}
+  - {prefab: ruins/far/towers, at: [6100, 4], components: {Sprite: {flip_x: true}}}
+  - {prefab: ruins/far/temple, at: [7600, 324]}
+  - {prefab: ruins/far/aqueduct, at: [9300, -116], components: {Sprite: {flip_x: true}}}
+  - {prefab: ruins/far/temple, at: [11000, 324], components: {Sprite: {flip_x: true}}}
+  - {prefab: ruins/far/towers, at: [12500, 4]}
+  - {prefab: ruins/far/hills, at: [6656, 804], components: {Parallax: {factor: 0.5}, Sprite: {layer: -39}}}
+
+  # ---- 1. the cliffs (0 to 1450): the artist's own scene -----------------------------------
+  - {prefab: ruins/scenery/cliff, at: [0, 0]}
+  - {prefab: ruins/scenery/gate_ground, at: [1016, 240]}
+  - {prefab: ruins/scenery/stalactites, at: [1214, 0], size: [121, 45]}
+  # rock around the picture
+  - {prefab: ruins/ground, at: [76, -108], size: [118, 62]}
+  - {prefab: ruins/rock, at: [332, 1034], size: [246, 243]}
+  - {prefab: ruins/rock, at: [1260, 752], size: [114, 104]}
+  # what you stand on in it
+  - {prefab: ruins/unseen, at: [-8, 36], size: [76, 98]}
+  - {prefab: ruins/unseen, at: [156, 396], size: [158, 82]}
+  - {prefab: ruins/unseen, at: [604, 421], size: [66, 11.5]}
+  - {prefab: ruins/unseen, at: [588, 502], size: [58, 29]}
+  - {prefab: ruins/unseen, at: [642, 564], size: [85, 6]}
+  - {prefab: ruins/unseen, at: [1168, 455], size: [76, 8.5]}
+  - {prefab: ruins/unseen, at: [1184, 516], size: [68, 22]}
+  - {prefab: ruins/unseen, at: [1260, 448], size: [30, 16]}
+  - {prefab: ruins/unseen, at: [1388, 469], size: [50, 45.5]}
+  # over the abyss, and up
+  - {prefab: ruins/rope_bridge, at: [796, 402]}
+  - {prefab: ruins/road, at: [664, 401], size: [96, 3]}
+  - {prefab: ruins/plank, at: [994, 442]}
+  - {prefab: ruins/road, at: [1074, 441], size: [65, 3]}
+  - {prefab: ruins/ledge_short, at: [536, 326]}
+  - {prefab: ruins/scenery/pillar_broken, at: [640, 396]}
+  - {prefab: ruins/ledge, at: [640, 160]}
+  - {prefab: ruins/ledge_short, at: [784, 54]}
+  - {prefab: ruins/ledge, at: [886, -52]}
+  - {prefab: ruins/ledge_short, at: [600, -46]}
+  - {prefab: ruins/ledge_short, at: [472, -138]}
+  - {prefab: ruins/scenery/tree_tall, at: [80, -232]}
+  - {prefab: ruins/scenery/flag, at: [208, -232]}
+  - {prefab: ruins/scenery/crate, at: [264, -232]}
+  - {prefab: ruins/scenery/grass_tuft, at: [136, -232]}
+  - {prefab: ruins/scenery/reeds, at: [1072, 436]}
+  - {prefab: enemies/red, at: [1072, 402]}
+
+  # ---- 2. the hall in the mountain (1450 to 3230) ------------------------------------------
+  - {prefab: ruins/cave_wall, at: [2340, 308], size: [454, 150]}
+  - {prefab: ruins/ground, at: [2804, 760], size: [210, 96]}
+  - {prefab: ruins/ground, at: [2096, 648], size: [160, 88]}
+  - {prefab: ruins/ground, at: [1616, 632], size: [96, 128]}
+  - {prefab: ruins/road, at: [1548, 381], size: [130, 3]}
+  - {prefab: ruins/scenery/stalactites, at: [1652, 848], size: [74, 45]}
+  # the mountain above it: its top is a way too
+  - {prefab: ruins/scenery/stalactites, at: [1872, 80], size: [176, 45]}
+  - {prefab: ruins/scenery/stalactites, at: [2800, 96], size: [180, 45]}
+  - {prefab: ruins/ground, at: [1224, -68], size: [132, 54]}
+  - {prefab: ruins/ground, at: [2104, -16], size: [68, 60]}
+  - {prefab: ruins/ground, at: [1728, -64], size: [136, 84]}
+  - {prefab: ruins/ground, at: [2808, -8], size: [196, 64]}
+  - {prefab: ruins/scenery/plant_twig, at: [1048, -176]}
+  - {prefab: ruins/scenery/plant_bulb, at: [1400, -176]}
+  - {prefab: ruins/scenery/tree_dead, at: [1320, -176]}
+  - {prefab: ruins/scenery/grass_tuft, at: [1200, -176]}
+  - {prefab: ruins/scenery/lantern_post, at: [1568, -232]}
+  - {prefab: ruins/scenery/pillar_broken, at: [1720, -232]}
+  - {prefab: ruins/scenery/pillar_mossy, at: [1848, -232]}
+  - {prefab: ruins/scenery/chain_garland, at: [1784, -216]}
+  - {prefab: enemies/red, at: [1640, -266]}
+  - {prefab: ruins/scenery/plant_red, at: [2160, -136]}
+  - {prefab: ruins/scenery/grass_tuft, at: [2520, -136]}
+  - {prefab: ruins/scenery/ring_monument, at: [2760, -136]}
+  - {prefab: ruins/scenery/target_sign, at: [2968, -136]}
+  - {prefab: ruins/scenery/reeds, at: [2880, -136]}
+  - {prefab: enemies/red, at: [2656, -170]}
+  # inside
+  - {prefab: ruins/scenery/lamp_tall, at: [1520, 376]}
+  - {prefab: ruins/scenery/crate, at: [1592, 376]}
+  - {prefab: ruins/scenery/banner, at: [1712, 376]}
+  - {prefab: ruins/scenery/pillar_gate, at: [1920, 500]}
+  - {prefab: ruins/scenery/pillar_mossy, at: [2104, 500]}
+  - {prefab: ruins/bridge, at: [1946, 278]}
+  - {prefab: ruins/bridge, at: [2078, 278]}
+  - {prefab: ruins/road, at: [2012, 277], size: [66, 3]}
+  - {prefab: ruins/scenery/lantern_post, at: [2016, 472]}
+  - {prefab: ruins/ledge_short, at: [2224, 182]}
+  - {prefab: ruins/ledge_short, at: [2360, 82]}
+  - {prefab: ruins/ledge_short, at: [2288, -22]}
+  - {prefab: ruins/scenery/plant_red, at: [2192, 472]}
+  - {prefab: enemies/red, at: [2304, 438]}
+  - {prefab: ruins/scenery/pillar_ruined, at: [2544, 568]}
+  - {prefab: ruins/scenery/pillar_gate, at: [2800, 568]}
+  - {prefab: ruins/scenery/pillar_gate, at: [2800, 344], components: {Sprite: {flip_x: true}}}
+  - {prefab: ruins/scenery/pillar_gate, at: [3040, 568]}
+  - {prefab: ruins/scenery/pillar_gate, at: [3040, 344], components: {Sprite: {flip_x: true}}}
+  - {prefab: ruins/table, at: [2656, 506]}
+  - {prefab: ruins/scenery/crate, at: [2888, 568]}
+  - {prefab: ruins/scenery/sign, at: [3136, 568]}
+  - {prefab: ruins/scenery/grass_tuft, at: [2560, 568]}
+  - {prefab: enemies/red, at: [2760, 534]}
+  - {prefab: enemies/red, at: [3008, 534]}
+
+  # ---- 3. the caves under it (820 to 3230) -------------------------------------------------
+  - {prefab: ruins/cave_wall, at: [2028, 984], size: [622, 172]}
+  - {prefab: ruins/cave_wall, at: [928, 620], size: [76, 50]}
+  - {prefab: ruins/ground, at: [1176, 1360], size: [196, 80]}
+  - {prefab: ruins/ground, at: [1968, 1412], size: [216, 54]}
+  - {prefab: ruins/scenery/stalactites, at: [1268, 944], size: [110, 45]}
+  - {prefab: ruins/scenery/stalactites, at: [2112, 808], size: [144, 45]}
+  - {prefab: ruins/scenery/stalactites, at: [2728, 936], size: [156, 45]}
+  # the well: up to the cliffs again
+  - {prefab: ruins/ledge_short, at: [868, 1110]}
+  - {prefab: ruins/ledge_short, at: [988, 1006]}
+  - {prefab: ruins/ledge_short, at: [868, 902]}
+  - {prefab: ruins/ledge_short, at: [988, 798]}
+  - {prefab: ruins/ledge_short, at: [868, 694]}
+  - {prefab: ruins/ledge_short, at: [988, 590]}
+  - {prefab: ruins/scenery/plant_red, at: [952, 1200]}
+  - {prefab: ruins/scenery/lamp, at: [1120, 1200]}
+  - {prefab: ruins/scenery/crate, at: [1320, 1200]}
+  - {prefab: ruins/scenery/grass_tuft, at: [1224, 1200]}
+  - {prefab: enemies/red, at: [1280, 1166]}
+  - {prefab: ruins/scenery/pillar_ruined, at: [1616, 1304]}
+  - {prefab: ruins/scenery/pillar_mossy, at: [1880, 1304]}
+  - {prefab: ruins/scenery/pillar_ruined, at: [2160, 1304]}
+  - {prefab: ruins/scenery/pillar_gate, at: [2320, 1304]}
+  - {prefab: ruins/ledge, at: [1728, 1216]}
+  - {prefab: ruins/bridge, at: [1904, 1102]}
+  - {prefab: ruins/ledge_short, at: [2080, 1014]}
+  - {prefab: ruins/scenery/tree_dead, at: [2080, 1000]}
+  - {prefab: ruins/block_mossy, at: [2000, 1268]}
+  - {prefab: ruins/scenery/lantern_post, at: [1784, 1304]}
+  - {prefab: ruins/scenery/reeds, at: [2224, 1304]}
+  - {prefab: ruins/scenery/plant_red, at: [2064, 1304]}
+  - {prefab: enemies/red, at: [1880, 1270]}
+  - {prefab: enemies/red, at: [2240, 1270]}
+  - {prefab: ruins/scenery/lamp_tall, at: [2560, 1200]}
+  - {prefab: ruins/scenery/trestle, at: [2704, 1200]}
+  - {prefab: ruins/scenery/crate, at: [2800, 1200]}
+  - {prefab: ruins/scenery/plant_red, at: [2968, 1200]}
+  - {prefab: enemies/red, at: [2880, 1166]}
+
+  # ---- 4. the gorge and the viaduct (3230 to 5600) -----------------------------------------
+  - {prefab: ruins/ground, at: [4784, 1360], size: [1208, 80]}
+  # the viaduct: arches to look at, and one road over each half
+  - {prefab: ruins/scenery/arch, at: [3336, 568]}
+  - {prefab: ruins/scenery/arch, at: [3560, 568]}
+  - {prefab: ruins/scenery/arch, at: [3784, 568]}
+  - {prefab: ruins/scenery/arch, at: [4008, 568]}
+  - {prefab: ruins/scenery/arch, at: [4632, 568]}
+  - {prefab: ruins/scenery/arch, at: [4856, 568]}
+  - {prefab: ruins/scenery/arch, at: [5080, 568]}
+  - {prefab: ruins/scenery/arch, at: [5304, 568]}
+  - {prefab: ruins/scenery/arch, at: [5528, 568]}
+  - {prefab: ruins/road, at: [3252, 573], size: [434, 3]}
+  - {prefab: ruins/scenery/pier, at: [3448, 1200]}
+  - {prefab: ruins/scenery/pier_ruined, at: [3672, 1200]}
+  - {prefab: ruins/scenery/pier, at: [3896, 1200]}
+  - {prefab: ruins/scenery/pier_ruined, at: [4120, 1200]}
+  - {prefab: ruins/scenery/pier_ruined, at: [4520, 1200]}
+  - {prefab: ruins/scenery/pier, at: [4744, 1200]}
+  - {prefab: ruins/scenery/pier_ruined, at: [4968, 1200]}
+  - {prefab: ruins/scenery/pier, at: [5192, 1200]}
+  - {prefab: ruins/scenery/pier_ruined, at: [5416, 1200]}
+  # where it fell down: a rope, the top of a pier, and a way up from the ground
+  - {prefab: ruins/rope_bridge, at: [4196, 606]}
+  - {prefab: ruins/scenery/pillar_ruined, at: [4368, 1200]}
+  - {prefab: ruins/scenery/pillar_gate, at: [4368, 976]}
+  - {prefab: ruins/scenery/pillar_broken, at: [4368, 828]}
+  - {prefab: ruins/ledge_short, at: [4368, 614]}
+  - {prefab: ruins/block_mossy, at: [4248, 1164]}
+  - {prefab: ruins/ledge_short, at: [4136, 1038]}
+  - {prefab: ruins/ledge_short, at: [4256, 934]}
+  - {prefab: ruins/ledge_short, at: [4144, 830]}
+  - {prefab: ruins/ledge_short, at: [4264, 726]}
+  # the upper road, on what is left of its pillars
+  - {prefab: ruins/scenery/pillar_gate, at: [3304, 568]}
+  - {prefab: ruins/scenery/pillar_gate, at: [3304, 344]}
+  - {prefab: ruins/scenery/pillar_gate, at: [3304, 120]}
+  - {prefab: ruins/scenery/pillar_gate, at: [3488, 568]}
+  - {prefab: ruins/scenery/pillar_gate, at: [3488, 344]}
+  - {prefab: ruins/scenery/pillar_gate, at: [3488, 120]}
+  - {prefab: ruins/bridge, at: [3330, -110]}
+  - {prefab: ruins/bridge, at: [3462, -110]}
+  - {prefab: ruins/road, at: [3396, -111], size: [66, 3]}
+  - {prefab: ruins/scenery/chain_garland, at: [3396, -104]}
+  - {prefab: ruins/scenery/pillar_mossy, at: [3688, 568]}
+  - {prefab: ruins/scenery/pillar_mossy, at: [3688, 344]}
+  - {prefab: ruins/scenery/pillar_mossy, at: [3688, 120]}
+  - {prefab: ruins/bridge, at: [3688, -110]}
+  - {prefab: ruins/scenery/pillar_gate, at: [3896, 568]}
+  - {prefab: ruins/scenery/pillar_gate, at: [3896, 344]}
+  - {prefab: ruins/plank, at: [3896, 118]}
+  - {prefab: ruins/scenery/plant_red, at: [3896, 112]}
+  - {prefab: ruins/scenery/pillar_ruined, at: [4632, 568]}
+  - {prefab: ruins/scenery/pillar_ruined, at: [4632, 344]}
+  - {prefab: ruins/bridge, at: [4632, 118]}
+  - {prefab: ruins/scenery/pillar_gate, at: [4856, 568]}
+  - {prefab: ruins/scenery/pillar_gate, at: [4856, 344]}
+  - {prefab: ruins/bridge, at: [4856, 102]}
+  - {prefab: ruins/scenery/pillar_mossy, at: [5048, 568]}
+  - {prefab: ruins/scenery/pillar_mossy, at: [5048, 344]}
+  - {prefab: ruins/scenery/pillar_mossy, at: [5048, 120]}
+  - {prefab: ruins/bridge, at: [5048, -6]}
+  - {prefab: ruins/scenery/pillar_gate, at: [5272, 568]}
+  - {prefab: ruins/scenery/pillar_gate, at: [5272, 344]}
+  - {prefab: ruins/scenery/pillar_gate, at: [5272, 120]}
+  - {prefab: ruins/bridge, at: [5272, -106]}
+  - {prefab: ruins/scenery/flag, at: [5272, -112]}
+  - {prefab: ruins/scenery/pillar_broken, at: [5488, 568]}
+  - {prefab: ruins/scenery/pillar_broken, at: [5488, 344]}
+  - {prefab: ruins/scenery/pillar_broken, at: [5488, 120]}
+  - {prefab: ruins/plank, at: [5488, -106]}
+  - {prefab: ruins/scenery/lamp_tall, at: [3560, 568]}
+  - {prefab: ruins/scenery/sign, at: [3784, 568]}
+  - {prefab: ruins/scenery/target_sign, at: [4840, 568]}
+  - {prefab: ruins/scenery/lantern_post, at: [5080, 568]}
+  - {prefab: ruins/scenery/banner, at: [5320, 568]}
+  - {prefab: ruins/scenery/grass_tuft, at: [3400, 568]}
+  - {prefab: ruins/scenery/reeds, at: [4720, 568]}
+  - {prefab: enemies/red, at: [3720, 534]}
+  - {prefab: enemies/red, at: [4960, 534]}
+  # the ground of the gorge
+  - {prefab: ruins/scenery/tree_tall, at: [3344, 1200]}
+  - {prefab: ruins/scenery/reeds, at: [3520, 1200]}
+  - {prefab: ruins/scenery/tree_dead, at: [3720, 1200]}
+  - {prefab: ruins/scenery/plant_stalk, at: [3808, 1200]}
+  - {prefab: ruins/scenery/grass_tuft, at: [3840, 1200]}
+  - {prefab: ruins/scenery/crate, at: [4016, 1200]}
+  - {prefab: ruins/steps, at: [4600, 1144]}
+  # two lookouts under the road, one on each wall of the gorge
+  - {prefab: ruins/overhang_left, at: [3342, 788]}
+  - {prefab: ruins/steps_left, at: [3624, 1144]}
+  - {prefab: ruins/ledge_short, at: [3520, 994]}
+  - {prefab: ruins/ledge_short, at: [3576, 886]}
+  - {prefab: ruins/scenery/crate, at: [3304, 760]}
+  - {prefab: ruins/scenery/lantern_post, at: [3384, 760]}
+  - {prefab: enemies/red, at: [3352, 726], components: {Facing: {dir: 1}}}
+  - {prefab: ruins/overhang, at: [5466, 788]}
+  - {prefab: ruins/steps, at: [5224, 1144]}
+  - {prefab: ruins/ledge_short, at: [5288, 994]}
+  - {prefab: ruins/ledge_short, at: [5224, 886]}
+  - {prefab: ruins/scenery/sign, at: [5528, 760]}
+  - {prefab: ruins/scenery/plant_red, at: [5400, 760]}
+  - {prefab: enemies/red, at: [5464, 726]}
+  # on the ground
+  - {prefab: ruins/table, at: [4720, 1138]}
+  - {prefab: ruins/scenery/tree_tall, at: [4864, 1200]}
+  - {prefab: ruins/scenery/reeds, at: [4880, 1200]}
+  - {prefab: ruins/scenery/plant_bulb, at: [5120, 1200]}
+  - {prefab: ruins/scenery/lantern_post, at: [5320, 1200]}
+  - {prefab: ruins/scenery/grass_tuft, at: [5480, 1200]}
+  - {prefab: enemies/red, at: [3736, 1166]}
+  - {prefab: enemies/red, at: [3968, 1166], components: {Facing: {dir: 1}}}
+  - {prefab: enemies/red, at: [5080, 1166]}
+
+  # ---- 5. the towers (5600 to 6560) --------------------------------------------------------
+  - {prefab: ruins/cave_wall, at: [6408, 1072], size: [396, 84]}
+  - {prefab: ruins/cave_wall, at: [7032, 780], size: [80, 90]}
+  - {prefab: ruins/ground, at: [7672, 1044], size: [264, 238]}
+  - {prefab: ruins/ground, at: [6252, 760], size: [334, 96]}
+  - {prefab: ruins/road, at: [5720, 573], size: [600, 3]}
+  # through the lower door: a passage to the crypt
+  - {prefab: ruins/scenery/stalactites, at: [5960, 936], size: [140, 45]}
+  - {prefab: ruins/scenery/lamp, at: [5720, 1200]}
+  - {prefab: ruins/scenery/pillar_ruined, at: [6000, 1200]}
+  - {prefab: ruins/scenery/crate, at: [6240, 1200]}
+  - {prefab: ruins/scenery/pillar_gate, at: [6560, 1200]}
+  - {prefab: ruins/scenery/reeds, at: [6760, 1200]}
+  - {prefab: enemies/red, at: [6360, 1166]}
+  - {prefab: ruins/ledge_short, at: [6976, 1106]}
+  - {prefab: ruins/ledge_short, at: [7088, 1002]}
+  - {prefab: ruins/ledge_short, at: [6976, 898]}
+  - {prefab: ruins/ledge_short, at: [7088, 794]}
+  - {prefab: ruins/ledge_short, at: [6976, 690]}
+  # the first tower, on its pillars
+  - {prefab: ruins/scenery/pillar_gate, at: [5960, 568]}
+  - {prefab: ruins/scenery/pillar_gate, at: [6136, 568]}
+  - {prefab: ruins/scenery/lamp, at: [6048, 568]}
+  - {prefab: ruins/ground, at: [6048, 16], size: [68, 192]}
+  - {prefab: ruins/scenery/window, at: [6048, -176], size: [18, 28]}
+  - {prefab: ruins/scenery/lantern_post, at: [6048, -128], components: {Sprite: {layer: 0}}}
+  - {prefab: ruins/scenery/window, at: [6048, 24], size: [18, 28]}
+  - {prefab: ruins/scenery/lantern_post, at: [6048, 72], components: {Sprite: {layer: 0}}}
+  - {prefab: ruins/scenery/window, at: [6048, 224], size: [18, 28]}
+  - {prefab: ruins/scenery/lantern_post, at: [6048, 272], components: {Sprite: {layer: 0}}}
+  - {prefab: ruins/scenery/tree_tall, at: [6000, -368]}
+  - {prefab: ruins/scenery/lantern_post, at: [6120, -368]}
+  - {prefab: ruins/scenery/grass_tuft, at: [6048, -368]}
+  - {prefab: enemies/red, at: [6072, -402]}
+  - {prefab: ruins/ledge_short, at: [5680, -166]}
+  - {prefab: ruins/ledge_short, at: [5856, -262]}
+  # the climb between them
+  - {prefab: ruins/ledge, at: [6400, 476]}
+  - {prefab: ruins/ledge_short, at: [6240, 370]}
+  - {prefab: ruins/ledge, at: [6432, 268]}
+  - {prefab: ruins/ledge_short, at: [6248, 158]}
+  - {prefab: ruins/ledge, at: [6440, 56]}
+  - {prefab: ruins/ledge_short, at: [6256, -50]}
+  - {prefab: ruins/ledge, at: [6440, -152]}
+  - {prefab: ruins/ledge_short, at: [6264, -258]}
+  - {prefab: ruins/ledge, at: [6432, -360]}
+  - {prefab: ruins/ledge_short, at: [6256, -462]}
+  - {prefab: ruins/ledge, at: [6400, -556]}
+  - {prefab: ruins/ledge_short, at: [6512, -650]}
+  - {prefab: ruins/scenery/plant_twig, at: [6416, 252]}
+  - {prefab: ruins/scenery/tree_dead, at: [6448, -168]}
+  - {prefab: ruins/scenery/reeds, at: [6320, 568]}
+  - {prefab: ruins/scenery/sign, at: [5800, 568]}
+  - {prefab: enemies/red, at: [5760, 534]}
+  - {prefab: enemies/red, at: [6400, 534]}
+
+  # ---- 6. the temple (6560 to 9760) --------------------------------------------------------
+  - {prefab: ruins/ground, at: [7676, -48], size: [82, 96]}
+  - {prefab: ruins/rock, at: [7056, -152], size: [248, 148]}
+  - {prefab: ruins/ground, at: [7200, -588], size: [320, 86]}
+  - {prefab: ruins/ground, at: [8916, -40], size: [450, 92]}
+  - {prefab: ruins/ground, at: [8468, -604], size: [226, 78]}
+  - {prefab: ruins/ground, at: [9228, -656], size: [170, 104]}
+  - {prefab: ruins/plank, at: [7880, -754]}
+  - {prefab: ruins/road, at: [7244, -755], size: [342, 3]}
+  - {prefab: ruins/scenery/lamp_tall, at: [6640, -760]}
+  - {prefab: ruins/scenery/gate, at: [6840, -760]}
+  - {prefab: ruins/scenery/tree_tall, at: [7040, -760]}
+  - {prefab: ruins/scenery/reeds, at: [7160, -760]}
+  - {prefab: ruins/scenery/pillar_gate, at: [7280, -760]}
+  - {prefab: ruins/scenery/pillar_gate, at: [7464, -760], components: {Sprite: {flip_x: true}}}
+  - {prefab: ruins/bridge, at: [7306, -982]}
+  - {prefab: ruins/bridge, at: [7438, -982]}
+  - {prefab: ruins/road, at: [7372, -983], size: [66, 3]}
+  - {prefab: ruins/ledge_short, at: [7128, -858]}
+  - {prefab: ruins/scenery/chain_garland, at: [7372, -976]}
+  - {prefab: ruins/scenery/flag, at: [7372, -988]}
+  - {prefab: ruins/scenery/banner, at: [7680, -760]}
+  - {prefab: ruins/scenery/grass_tuft, at: [7560, -760]}
+  - {prefab: enemies/red, at: [6960, -794]}
+  - {prefab: enemies/red, at: [7372, -794]}
+  - {prefab: ruins/scenery/target_sign, at: [8104, -760]}
+  - {prefab: ruins/scenery/pillar_mossy, at: [8240, -760]}
+  - {prefab: ruins/scenery/ring_monument, at: [8424, -760]}
+  - {prefab: ruins/scenery/pillar_mossy, at: [8608, -760], components: {Sprite: {flip_x: true}}}
+  - {prefab: ruins/scenery/reeds, at: [8424, -760]}
+  - {prefab: ruins/scenery/lantern_post, at: [8736, -760]}
+  - {prefab: ruins/steps, at: [8860, -816]}
+  - {prefab: enemies/red, at: [8320, -794]}
+  - {prefab: enemies/red, at: [8560, -794]}
+  - {prefab: ruins/scenery/flag, at: [9000, -864]}
+  - {prefab: ruins/scenery/pillar_gate, at: [9136, -864]}
+  - {prefab: ruins/scenery/ring_monument, at: [9320, -864]}
+  - {prefab: ruins/scenery/pillar_gate, at: [9504, -864], components: {Sprite: {flip_x: true}}}
+  - {prefab: ruins/scenery/grass_tuft, at: [9200, -864]}
+  - {prefab: ruins/scenery/reeds, at: [9440, -864]}
+  - {prefab: enemies/red, at: [9240, -898]}
+  - {prefab: enemies/red, at: [9408, -898]}
+
+  # ---- 7. the gallery inside the temple's rock (7520 to 9760) ------------------------------
+  - {prefab: ruins/cave_wall, at: [8660, -336], size: [574, 80]}
+  - {prefab: ruins/scenery/stalactites, at: [8800, -464], size: [380, 45]}
+  # in the chasm: a ledge to catch you, the gallery on the right, a niche on the left
+  - {prefab: ruins/ledge_short, at: [7928, -178]}
+  - {prefab: ruins/scenery/lantern_post, at: [7600, -240]}
+  - {prefab: ruins/scenery/crate, at: [7664, -240]}
+  - {prefab: ruins/scenery/crate, at: [7736, -240]}
+  - {prefab: enemies/red, at: [7784, -274], components: {Facing: {dir: 1}}}
+  - {prefab: ruins/scenery/pillar_gate, at: [8160, -224]}
+  - {prefab: ruins/scenery/pillar_gate, at: [8384, -224], components: {Sprite: {flip_x: true}}}
+  - {prefab: ruins/scenery/pillar_gate, at: [8608, -224]}
+  - {prefab: ruins/scenery/pillar_gate, at: [8832, -224], components: {Sprite: {flip_x: true}}}
+  - {prefab: ruins/scenery/pillar_gate, at: [9056, -224]}
+  - {prefab: ruins/scenery/pillar_gate, at: [9280, -224], components: {Sprite: {flip_x: true}}}
+  - {prefab: ruins/scenery/pillar_gate, at: [9504, -224]}
+  - {prefab: ruins/scenery/reeds, at: [8064, -224]}
+  - {prefab: ruins/scenery/banner, at: [8272, -224]}
+  - {prefab: ruins/scenery/lantern_post, at: [8440, -224]}
+  - {prefab: ruins/table, at: [8560, -286]}
+  - {prefab: ruins/scenery/crate, at: [8720, -224]}
+  - {prefab: ruins/scenery/banner, at: [8944, -224]}
+  - {prefab: ruins/block_mossy, at: [9168, -260]}
+  - {prefab: ruins/scenery/lamp_tall, at: [9080, -224]}
+  - {prefab: ruins/scenery/sign, at: [9280, -224]}
+  - {prefab: ruins/scenery/lantern_post, at: [9432, -224]}
+  - {prefab: enemies/red, at: [8360, -258]}
+  - {prefab: enemies/red, at: [8800, -258]}
+  - {prefab: enemies/red, at: [9336, -258]}
+  # the well: up to the temple and the terraces
+  - {prefab: ruins/ledge_short, at: [9712, -318]}
+  - {prefab: ruins/ledge_short, at: [9616, -426]}
+  - {prefab: ruins/ledge_short, at: [9712, -530]}
+  - {prefab: ruins/ledge_short, at: [9616, -634]}
+  - {prefab: ruins/ledge_short, at: [9712, -738]}
+  - {prefab: ruins/scenery/plant_red, at: [9656, -224]}
+
+  # ---- 8. the crypt under the temple (6560 to 11060) ---------------------------------------
+  # the back wall, broken in two places: the valley shows through
+  - {prefab: ruins/cave_wall, at: [7788, 412], size: [598, 154]}
+  - {prefab: ruins/cave_wall, at: [9616, 352], size: [224, 124]}
+  - {prefab: ruins/cave_wall, at: [10808, 352], size: [256, 124]}
+  - {prefab: ruins/ground, at: [8620, 1096], size: [230, 212]}
+  - {prefab: ruins/ground, at: [10196, 1044], size: [574, 238]}
+  - {prefab: ruins/ground, at: [7572, 552], size: [86, 24]}
+  - {prefab: ruins/rock, at: [6980, 188], size: [90, 34]}
+  - {prefab: ruins/rock, at: [8380, 200], size: [70, 40]}
+  - {prefab: ruins/rock, at: [9440, 180], size: [120, 30]}
+  - {prefab: ruins/scenery/stalactites, at: [7240, 128], size: [300, 45]}
+  - {prefab: ruins/scenery/stalactites, at: [8620, 128], size: [290, 45]}
+  - {prefab: ruins/scenery/stalactites, at: [10360, 128], size: [340, 45]}
+  - {prefab: ruins/scenery/lamp, at: [6720, 568]}
+  - {prefab: ruins/scenery/pillar_ruined, at: [6800, 568]}
+  - {prefab: ruins/scenery/crate, at: [7248, 568]}
+  - {prefab: ruins/scenery/pillar_gate, at: [7464, 504]}
+  - {prefab: ruins/scenery/ring_monument, at: [7572, 504]}
+  - {prefab: ruins/scenery/pillar_gate, at: [7680, 504], components: {Sprite: {flip_x: true}}}
+  - {prefab: enemies/red, at: [7328, 534]}
+  - {prefab: enemies/red, at: [7620, 470]}
+  - {prefab: ruins/scenery/plant_red, at: [7904, 568]}
+  - {prefab: ruins/scenery/reeds, at: [7936, 568]}
+  - {prefab: ruins/scenery/tree_dead, at: [8064, 568]}
+  - {prefab: ruins/table, at: [8360, 610]}
+  - {prefab: ruins/ledge, at: [8520, 512]}
+  - {prefab: ruins/bridge, at: [8680, 398]}
+  - {prefab: ruins/ledge, at: [8856, 488]}
+  - {prefab: ruins/scenery/pillar_ruined, at: [8600, 672]}
+  - {prefab: ruins/scenery/pillar_mossy, at: [8760, 672]}
+  - {prefab: ruins/scenery/plant_red, at: [8440, 672]}
+  - {prefab: ruins/scenery/reeds, at: [8936, 672]}
+  - {prefab: ruins/scenery/lantern_post, at: [8264, 672]}
+  - {prefab: enemies/red, at: [8480, 638]}
+  - {prefab: enemies/red, at: [8840, 638]}
+  - {prefab: ruins/scenery/pillar_thin, at: [9008, 672]}
+  - {prefab: ruins/scenery/pillar_thin, at: [9144, 568]}
+  - {prefab: ruins/scenery/pillar_thin, at: [10088, 568]}
+  - {prefab: ruins/scenery/pillar_thin, at: [10272, 568]}
+  - {prefab: ruins/scenery/pillar_gate, at: [9200, 568]}
+  - {prefab: ruins/scenery/banner, at: [9360, 568]}
+  - {prefab: ruins/scenery/pillar_gate, at: [9520, 568]}
+  - {prefab: ruins/scenery/lamp_tall, at: [9280, 568]}
+  - {prefab: ruins/scenery/crate, at: [9680, 568]}
+  - {prefab: ruins/scenery/pillar_mossy, at: [9880, 568]}
+  - {prefab: ruins/scenery/pillar_ruined, at: [10160, 568]}
+  - {prefab: ruins/scenery/pillar_gate, at: [10480, 568]}
+  - {prefab: ruins/scenery/pillar_gate, at: [10480, 344], components: {Sprite: {flip_x: true}}}
+  - {prefab: ruins/scenery/lantern_post, at: [10320, 568]}
+  - {prefab: ruins/scenery/reeds, at: [10640, 568]}
+  - {prefab: ruins/scenery/sign, at: [10880, 568]}
+  - {prefab: ruins/block_mossy, at: [10000, 532]}
+  - {prefab: ruins/ledge, at: [10144, 408]}
+  - {prefab: ruins/bridge, at: [10320, 302]}
+  - {prefab: enemies/red, at: [9600, 534]}
+  - {prefab: enemies/red, at: [10240, 534]}
+  - {prefab: enemies/red, at: [10760, 534]}
+
+  # ---- 9. the red terraces (9760 to 11680) -------------------------------------------------
+  - {prefab: ruins/ground, at: [11860, 948], size: [90, 286]}
+  - {prefab: ruins/ground, at: [11584, 894], size: [68, 313]}
+  - {prefab: ruins/ground, at: [11384, 840], size: [52, 340]}
+  - {prefab: ruins/ground, at: [10976, 4], size: [40, 70]}
+  - {prefab: ruins/ground, at: [10836, -48], size: [50, 96]}
+  - {prefab: ruins/ground, at: [10636, -100], size: [70, 122]}
+  - {prefab: ruins/ground, at: [10436, -152], size: [50, 148]}
+  - {prefab: ruins/ground, at: [10248, -204], size: [64, 174]}
+  - {prefab: ruins/ground, at: [10048, -256], size: [56, 200]}
+  - {prefab: ruins/ground, at: [9868, -308], size: [54, 226]}
+  - {prefab: ruins/scenery/plant_red, at: [9824, -760]}
+  - {prefab: ruins/scenery/tree_dead, at: [9912, -760]}
+  - {prefab: ruins/scenery/plant_bulb, at: [9792, -760]}
+  - {prefab: ruins/scenery/reeds, at: [10048, -656]}
+  - {prefab: ruins/scenery/plant_red, at: [10104, -656]}
+  - {prefab: ruins/scenery/plant_stalk, at: [10224, -552]}
+  - {prefab: ruins/scenery/grass_tuft, at: [10320, -552]}
+  - {prefab: ruins/scenery/plant_red, at: [10432, -448]}
+  - {prefab: ruins/scenery/plant_bulb, at: [10496, -448]}
+  - {prefab: ruins/scenery/tree_tall, at: [10600, -344]}
+  - {prefab: ruins/scenery/reeds, at: [10640, -344]}
+  - {prefab: ruins/scenery/plant_red, at: [10832, -240]}
+  - {prefab: ruins/scenery/plant_stalk, at: [10976, -136]}
+  # the crypt comes out here
+  - {prefab: ruins/ledge_short, at: [11232, 474]}
+  - {prefab: ruins/ledge_short, at: [11120, 370]}
+  - {prefab: ruins/ledge_short, at: [11232, 266]}
+  - {prefab: ruins/ledge_short, at: [11120, 70]}
+  - {prefab: ruins/ledge_short, at: [11224, -30]}
+  - {prefab: ruins/ledge_short, at: [11136, -130]}
+  - {prefab: ruins/scenery/plant_red, at: [11160, 568]}
+  - {prefab: ruins/scenery/plant_red, at: [11384, 160]}
+  - {prefab: ruins/scenery/reeds, at: [11576, 268]}
+  - {prefab: ruins/scenery/tree_tall, at: [11616, 268]}
+  - {prefab: enemies/red, at: [10240, -586]}
+  - {prefab: enemies/red, at: [10640, -378]}
+  - {prefab: enemies/red, at: [11584, 234]}
+
+  # ---- 10. the last aqueduct (11290 to 13312), over what follows ---------------------------
+  - {prefab: ruins/scenery/arch, at: [11400, -136]}
+  - {prefab: ruins/scenery/arch, at: [11624, -136]}
+  - {prefab: ruins/scenery/arch, at: [11848, -136]}
+  - {prefab: ruins/road, at: [11624, -131], size: [168, 3]}
+  - {prefab: ruins/scenery/pillar_gate, at: [11288, 216]}
+  - {prefab: ruins/scenery/pillar_gate, at: [11512, 268]}
+  - {prefab: ruins/scenery/pillar_mossy, at: [11512, 200]}
+  - {prefab: ruins/scenery/pillar_gate, at: [11736, 376]}
+  - {prefab: ruins/scenery/pillar_mossy, at: [11736, 200]}
+  - {prefab: ruins/scenery/pillar_gate, at: [11960, 376]}
+  - {prefab: ruins/scenery/pillar_mossy, at: [11960, 200]}
+  - {prefab: ruins/scenery/plant_red, at: [11360, -136]}
+  - {prefab: ruins/scenery/lamp_tall, at: [11560, -136]}
+  - {prefab: ruins/scenery/reeds, at: [11720, -136]}
+  - {prefab: ruins/scenery/sign, at: [11872, -136]}
+  - {prefab: enemies/red, at: [11648, -170]}
+  # the rest of it has fallen: jump
+  - {prefab: ruins/rope_bridge, at: [12048, -114]}
+  - {prefab: ruins/ledge, at: [12200, -136]}
+  - {prefab: ruins/ledge_short, at: [12344, -170]}
+  - {prefab: ruins/ledge_short, at: [12480, -178]}
+  - {prefab: ruins/scenery/pillar_ruined, at: [12640, 396]}
+  - {prefab: ruins/scenery/pillar_mossy, at: [12640, 168]}
+  - {prefab: ruins/scenery/pillar_gate, at: [12640, 52]}
+  - {prefab: ruins/bridge, at: [12640, -170]}
+  - {prefab: ruins/ledge_short, at: [12824, -186]}
+  # the summit
+  - {prefab: ruins/ground, at: [13236, -108], size: [118, 62]}
+  - {prefab: ruins/scenery/flag, at: [13056, -232]}
+  - {prefab: ruins/scenery/ring_monument, at: [13192, -232]}
+  - {prefab: ruins/scenery/tree_tall, at: [13288, -232]}
+  - {prefab: ruins/scenery/reeds, at: [13160, -232]}
+  - {prefab: enemies/red, at: [13128, -266]}
+  - {prefab: enemies/red, at: [13248, -266]}
+
+  # ---- 11. the last cliff (11680 to 13312): the first one, mirrored ------------------------
+  - {prefab: ruins/scenery/cliff_left, at: [12488, 0]}
+  - {prefab: ruins/scenery/gate_ground_left, at: [11868, 240]}
+  - {prefab: ruins/rock, at: [12980, 1034], size: [246, 243]}
+  - {prefab: ruins/rock, at: [12060, 636], size: [110, 46]}
+  - {prefab: ruins/unseen, at: [13320, 36], size: [76, 98]}
+  - {prefab: ruins/unseen, at: [13156, 396], size: [158, 82]}
+  - {prefab: ruins/unseen, at: [12708, 421], size: [66, 11.5]}
+  - {prefab: ruins/unseen, at: [12724, 502], size: [58, 29]}
+  - {prefab: ruins/unseen, at: [12144, 455], size: [76, 8.5]}
+  - {prefab: ruins/unseen, at: [12128, 516], size: [68, 22]}
+  - {prefab: ruins/unseen, at: [12052, 448], size: [30, 16]}
+  - {prefab: ruins/unseen, at: [12012, 429], size: [6, 25.5]}
+  - {prefab: ruins/road, at: [11872, 381], size: [76, 3]}
+  - {prefab: ruins/rope_bridge, at: [12516, 402]}
+  - {prefab: ruins/road, at: [12648, 401], size: [96, 3]}
+  - {prefab: ruins/plank, at: [12318, 442]}
+  - {prefab: ruins/road, at: [12238, 441], size: [65, 3]}
+  - {prefab: ruins/ledge_short, at: [12776, 326]}
+  - {prefab: ruins/scenery/reeds, at: [11776, 376]}
+  - {prefab: ruins/scenery/lantern_post, at: [11736, 376]}
+  - {prefab: enemies/red, at: [12200, 402]}
+  - {prefab: enemies/red, at: [12680, 362]}
+  - {prefab: enemies/red, at: [12920, 198]}
+  # what is under it
+  - {prefab: ruins/cave_wall, at: [12204, 780], size: [198, 90]}
+  - {prefab: ruins/ground, at: [12196, 1220], size: [202, 150]}
+  - {prefab: ruins/ledge_short, at: [12324, 826]}
+  - {prefab: ruins/ledge_short, at: [12444, 722]}
+  - {prefab: ruins/ledge_short, at: [12324, 618]}
+  - {prefab: ruins/ledge_short, at: [12444, 526]}
+  - {prefab: ruins/scenery/ring_monument, at: [11960, 920]}
+  - {prefab: ruins/scenery/crate, at: [12080, 920]}
+  - {prefab: ruins/scenery/reeds, at: [12160, 920]}
+  - {prefab: enemies/red, at: [12120, 886]}
+
+  # ---- the ends of the map, and you --------------------------------------------------------
+  - {prefab: ruins/unseen, at: [-120, 0], size: [60, 800]}
+  - {prefab: ruins/unseen, at: [13432, 0], size: [60, 800]}
+  - {prefab: player, at: [248, 198]}

@@ -1,0 +1,6 @@
+# Only bands of color, so it can be drawn much bigger, to fill any window.
+extends: ruins/far/base
+name: sky
+components:
+  Parallax: {factor: 0}
+  Sprite: {atlas: ruins, region: sky, size: [1100, 374], layer: -50}

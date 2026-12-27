@@ -1,0 +1,6 @@
+# Hangs from a ceiling, as wide as the level says ([width, 45]). `at` is the
+# middle of its top edge, inside the rock.
+extends: ruins/scenery/base
+name: stalactites
+components:
+  Sprite: {atlas: ruins, region: stalactites, size: [121, 45], offset: [0, 22.5], slice: [0, 0, 0, 0], layer: -3}

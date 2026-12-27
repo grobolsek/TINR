@@ -1,0 +1,7 @@
+# The start of everything far away: at factor 0.5 it is twice as far as the ground
+# you walk on, so it moves half as fast. `at` is where the camera has to be to see
+# it in the middle of the window.
+name: far away
+components:
+  Transform: {scale: 4}
+  Parallax: {factor: 0.5}

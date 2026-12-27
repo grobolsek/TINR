@@ -1,0 +1,6 @@
+# The artist's cliff and the pedestal next to it. `at` is the picture's top-left
+# corner. What you stand on are `ruins/unseen` pieces in the level.
+extends: ruins/scenery/base
+name: cliff
+components:
+  Sprite: {atlas: ruins, region: cliff, size: [206, 142], offset: [103, 71], layer: -3}

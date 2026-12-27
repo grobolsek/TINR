@@ -1,0 +1,5 @@
+# In front of the characters: they walk through the grass.
+extends: ruins/scenery/base
+name: grass tuft
+components:
+  Sprite: {atlas: ruins, region: grass_tuft, size: [17, 10], offset: [0, -5], layer: 3}

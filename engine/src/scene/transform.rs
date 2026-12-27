@@ -158,9 +158,16 @@ pub fn propagate(
     }
 }
 
+/// Whether anything got a Transform since the last frame.
+fn something_new(new: Query<(), Added<Transform>>) -> bool {
+    !new.is_empty()
+}
+
 /// Stores previous positions (Decide), moves things (Simulate) and keeps the
 /// global transforms current: after moving, at the end of every tick, and once
-/// per frame for anything spawned outside a tick.
+/// per frame for anything spawned outside a tick. A level loaded between two
+/// ticks is also placed before the next one: its first previous position would
+/// otherwise be (0, 0), and everything would be drawn (and the camera start) there.
 pub struct TransformPlugin;
 
 impl Plugin for TransformPlugin {
@@ -168,6 +175,7 @@ impl Plugin for TransformPlugin {
         app.register_component::<Transform>("Transform");
         app.register_component::<Velocity>("Velocity");
         app.register_component::<Spin>("Spin");
+        app.add_systems(phase::First, propagate.run_if(something_new));
         app.add_systems(phase::Decide, store_previous);
         app.add_systems(phase::Simulate, (integrate, propagate).chain());
         app.add_systems(phase::SyncPhase, propagate);

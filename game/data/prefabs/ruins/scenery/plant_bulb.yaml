@@ -1,0 +1,4 @@
+extends: ruins/scenery/base
+name: plant bulb
+components:
+  Sprite: {atlas: ruins, region: plant_red_bulb, size: [7, 24], offset: [0, -12]}

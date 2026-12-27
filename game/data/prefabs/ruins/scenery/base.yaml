@@ -1,0 +1,7 @@
+# The start of everything that only stands there: no Collider, drawn behind the
+# characters. Each picture's offset lifts it by half its height, so `at` in the
+# level is its foot (or, for something that hangs, see its own file).
+name: scenery
+components:
+  Transform: {scale: 4}
+  Sprite: {layer: -5}

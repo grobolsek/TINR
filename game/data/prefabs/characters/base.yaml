@@ -2,7 +2,7 @@
 # what is theirs (a marker, a collider layer, a hand, a picture, a weapon).
 name: character
 components:
-  Transform: {scale: 2}
+  Transform: {scale: 1}
   Velocity: {}
   Intent: {}             # filled by the keys (PlayerControlled) or, later, AI
   Facing: {}

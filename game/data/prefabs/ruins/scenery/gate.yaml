@@ -1,0 +1,5 @@
+# The gate from the artist's cliffs.
+extends: ruins/scenery/base
+name: gate
+components:
+  Sprite: {atlas: ruins, region: gate, size: [36, 42], offset: [0, -21], layer: -6}

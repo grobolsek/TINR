@@ -1,0 +1,6 @@
+# The back wall of a cave or a hall: hides the sky and stops nobody. Sliced, so
+# it is as big as the level says.
+name: cave wall
+components:
+  Transform: {scale: 4}
+  Sprite: {atlas: ruins, region: cave_wall, size: [160, 128], slice: [8, 8, 8, 8], layer: -20}

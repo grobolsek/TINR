@@ -1,0 +1,7 @@
+# One flat top over several pieces of the same height (arches, bridges, ground next
+# to ground). A runner can trip where two colliders meet, so put this over all of
+# them, 1 unit higher than they are: `size: [width, 3]`, `at` y = their top + 5.
+extends: ruins/unseen
+name: road
+components:
+  Collider: {size: [16, 3]}

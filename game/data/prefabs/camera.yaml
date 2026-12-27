@@ -1,0 +1,7 @@
+# Follows the player. The level sets `bounds`: how far it may look.
+name: camera
+components:
+  Camera:
+    dead_zone: [60, 140]   # a step or a jump this big does not move it
+    speed: 7               # how quickly it catches up
+    offset: [0, -50]       # looks a bit above the player: there is more to see there

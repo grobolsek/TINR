@@ -53,7 +53,7 @@ fn a_wrong_value_is_reported_at_its_line() {
     let read = |text: &str| from_data::<Sprite>(&parse_yaml(text, "s.yaml").unwrap()).unwrap_err();
     assert_eq!(
         read("shape: circle\ncolour: [255, 0, 0]\n").to_string(),
-        "s.yaml:2: unknown field `colour`, expected one of `shape`, `size`, `radius`, `color`, `layer`, `atlas`, `region`, `flip_x`, `offset`"
+        "s.yaml:2: unknown field `colour`, expected one of `shape`, `size`, `radius`, `color`, `layer`, `atlas`, `region`, `flip_x`, `slice`, `offset`"
     );
     assert_eq!(
         read("radius: big").to_string(),

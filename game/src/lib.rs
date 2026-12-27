@@ -31,7 +31,9 @@ impl Plugin for GamePlugin {
         app.register_component::<Weapon>("Weapon");
         app.register_component::<Enemy>("Enemy");
         app.register_component::<Health>("Health");
+        app.register_component::<Respawns>("Respawns");
         app.world.init_resource::<Score>();
+        app.world.init_resource::<StartLevel>();
         app.add_systems(phase::Startup, start_room);
         app.add_systems(phase::Update, show_score);
         // After player_intent: the Intent is this tick's, and a jump pressed this
@@ -54,6 +56,7 @@ impl Plugin for GamePlugin {
         bus.observe("Hit", weapon_hits);
         bus.observe("Input.attack", start_attack);
         bus.observe("Killed", count_kill);
+        bus.observe("Killed", spawn_next);
     }
 }
 
@@ -65,13 +68,25 @@ pub fn data_folder() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data")
 }
 
+/// The level the game plays: "ruins" is levels/ruins.yaml. "room" unless
+/// something (main.rs) sets another one.
+#[derive(Resource, Debug, Clone)]
+pub struct StartLevel(pub String);
+
+impl Default for StartLevel {
+    fn default() -> Self {
+        Self("room".into())
+    }
+}
+
 /// On everything the level spawned, so that it can be cleared.
 #[derive(Component)]
 pub struct FromLevel;
 
 /// System (Startup): spawn the room from its level file.
 fn start_room(world: &mut World) {
-    match load_level(world, "room") {
+    let level = world.resource::<StartLevel>().0.clone();
+    match load_level(world, &level) {
         Ok(spawned) => {
             for e in spawned {
                 world.entity_mut(e).insert(FromLevel);
@@ -380,5 +395,25 @@ fn drag(
             t.pos = actions.aim + offset;
             vel.v = Vec2::ZERO;
         }
+    }
+}
+
+/// On an enemy: when it is killed, a new one comes in at `at`, which comes back
+/// in the same way. An enemy without it stays dead.
+#[derive(Component, Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Respawns {
+    pub at: Vec2,
+}
+
+/// Handler for "Killed": a new enemy comes in, if the killed one Respawns.
+fn spawn_next(world: &mut World, ev: &mut GameEvent) {
+    let Some(killed) = ev.target else { return };
+    let Some(respawns) = world.get::<Respawns>(killed).cloned() else { return };
+    match spawn_prefab(world, "enemies/red", Some(respawns.at)) {
+        Ok(e) => {
+            world.entity_mut(e).insert((FromLevel, respawns));
+        }
+        Err(e) => world.resource_mut::<Log>().error(e.to_string()),
     }
 }

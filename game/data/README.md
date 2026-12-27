@@ -9,9 +9,11 @@ data/
 ├── input.yaml          which keys trigger which action
 ├── levels/             what is spawned, and where
 ├── prefabs/            entity templates
+│   ├── camera.yaml     follows the player through a level bigger than the window
 │   ├── characters/     base.yaml: what the player and every enemy have
 │   ├── enemies/        enemies (red)
 │   ├── items/          things characters hold (spear)
+│   ├── ruins/          the pieces of the big map, with scenery/ and far/ (background)
 │   └── world/          walls, floor, platforms
 ├── atlases/            pictures: one PNG plus a YAML that names its parts
 └── animations/         notes for later: frames, hand positions (not read yet)
@@ -20,7 +22,7 @@ data/
 ## Checking and hot reload
 
 - `cargo run -p tinr_game -- --check` checks every file and exits:
-  `13 files checked, 0 mistakes`. Every mistake is printed as `file:line: what`.
+  `78 files checked, 0 mistakes`. Every mistake is printed as `file:line: what`.
 - The game checks everything at startup too, and prints the mistakes in the terminal.
 - While the game runs, saving any YAML file here reloads the data and restarts
   the room. If the new data has a mistake, it is printed and the game keeps
@@ -32,8 +34,11 @@ Unknown keys and unknown fields are mistakes, not ignored, so a typo like
 
 ## Coordinates
 
-- The window is 800×600. The world origin (0, 0) is the center of the window:
-  x goes from -400 (left) to 400 (right), y from -300 (top) to 300 (bottom).
+- The window starts at 800×600. In a level without a camera (`room`) the world
+  origin (0, 0) is its center: x goes from -400 (left) to 400 (right), y from
+  -300 (top) to 300 (bottom). With one (`ruins`) it shows what is around the player.
+- With the hitboxes on (`toggle_hitboxes`, 0) the position under the mouse is
+  written next to it: that is what goes in `at`.
 - **y points down**: positive y is lower on the screen; a jump is negative y.
 - Sizes and positions are in pixels; times in seconds; speeds in pixels per second.
 - Rotation (`rot`) is in radians, positive turns clockwise on screen.
@@ -42,7 +47,8 @@ Unknown keys and unknown fields are mistakes, not ignored, so a typo like
 
 ## Levels: `levels/<name>.yaml`
 
-A list of prefabs to spawn. The game loads `levels/room.yaml`.
+A list of prefabs to spawn. The game loads `levels/ruins.yaml`; `--level room`
+loads `levels/room.yaml` instead (the test room, which the tests use too).
 
 ```yaml
 spawns:
@@ -56,9 +62,11 @@ spawns:
 |--------------|----------|--------------|
 | `prefab`     | yes      | the prefab's path under `prefabs/`, without `.yaml` |
 | `at`         | no       | where to spawn it; sets `Transform.pos` |
+| `size`       | no       | `[width, height]`: how big it is. Sets the size of its Sprite and of its Collider, whichever it has, so what you see and what you hit are the same |
 | `components` | no       | changes merged over the prefab's components, field by field |
 
 Every entry is checked before anything is spawned: one mistake spawns nothing.
+On the same Sprite layer, what is further down in the list is drawn on top.
 
 ## Prefabs: `prefabs/<path>.yaml`
 
@@ -92,7 +100,7 @@ with it, and are despawned with it. Their `Transform` is relative to the parent.
 ## Characters: `prefabs/characters/base.yaml`
 
 The player and the enemies are the same kind of thing: a character. What every
-character has is in `characters/base.yaml` (Transform with scale 2, Velocity,
+character has is in `characters/base.yaml` (Transform with scale 1, Velocity,
 Intent, Facing, Grounded, Body, a 32 × 64 Collider, Runner, Health). Each one
 `extends` it and adds only what is its own:
 
@@ -175,12 +183,54 @@ Sprite: {atlas: chars, region: blue_idle_0, size: [64, 64], layer: 1, offset: [0
 | `atlas`  | none          | the atlas the picture is in (`chars` is `atlases/chars.yaml`) |
 | `region` | none          | the picture's name in that atlas |
 | `flip_x` | `false`       | draw it mirrored left to right |
+| `slice`  | none          | `[left, top, right, bottom]`: fill `size` by repeating the picture instead of stretching it (see below) |
 | `offset` | `[0, 0]`      | where it is drawn relative to the entity; turns and scales with it, x is mirrored with `flip_x`. The Collider does not move. |
 
 `atlas` and `region` go together: with both, the picture is drawn instead of the
 shape. A missing atlas or a region it does not have is reported at startup, with
 the regions there are. For pixel art, keep `size` a whole multiple of the
 region's size (32 → 64, 96).
+
+**Pictures of any size.** With `slice`, the borders of the picture (in its own
+pixels) stay at the edges and what is between them repeats:
+
+```yaml
+Sprite: {atlas: ruins, region: ground, size: [400, 90], slice: [8, 16, 8, 4]}
+```
+
+This ground keeps its 16 pixels of moss on top and 8 of ragged rock at each side,
+however wide it is. `[0, 0, 0, 0]` repeats all of it. `size` is then in the
+picture's pixels too, so make it bigger with `Transform.scale`.
+
+### Parallax: far away
+
+```yaml
+Parallax: {factor: 0.3}
+```
+
+| Field    | |
+|----------|-|
+| `factor` | required: 1 is as near as the game itself, 0.5 is twice as far, so it moves half as fast when the camera moves; 0 never moves (the sky) |
+
+Only for drawing. Its position is where the camera has to be to see it in the
+middle of the window: a tower `at: [6100, 4]` is behind the place at x = 6100.
+
+### Camera: what the window shows
+
+```yaml
+Camera: {dead_zone: [60, 140], speed: 7, offset: [0, -50], bounds: [0, -1520, 13312, 1440]}
+```
+
+| Field       | Default  | |
+|-------------|----------|-|
+| `dead_zone` | `[0, 0]` | the player can move around in a box this big before the camera moves, so it does not bob with every jump |
+| `speed`     | `6`      | how quickly it catches up; higher is quicker |
+| `offset`    | `[0, 0]` | it looks at this point, measured from the player |
+| `bounds`    | none     | `[left, top, right, bottom]`: the window never shows anything outside |
+
+It follows the `PlayerControlled` entity and starts at it. `prefabs/camera.yaml`
+has the settings; the level adds its `bounds`. A level without a camera shows the
+world around (0, 0).
 
 ### Collider: what it touches
 
@@ -393,6 +443,19 @@ Health: {hp: 3, max: 3}
 Weapons take their `damage` off it. Every character has it, from
 `characters/base`.
 
+### Respawns: comes back (game)
+
+```yaml
+Respawns: {at: [50, 100]}
+```
+
+| Field | |
+|-------|-|
+| `at`  | required: where the new one comes in |
+
+On an enemy: when it is killed, a new one comes in at `at`, again and again. An
+enemy without it stays dead. In `room` the enemy has it; in `ruins` none do.
+
 ### Points (game)
 
 Not a component: the game counts them. Every enemy (an entity with `Enemy`)
@@ -443,6 +506,42 @@ uses a picture with `atlas: <yaml name>` and `region: <region name>`.
 `chars.yaml` has the characters' frames (`red_*`, `blue_*`: idle, run, jump,
 attack/stab/throw) and the weapons (`spear`, `slash`, `spear_thrown`).
 
+### `ruins`: made from tinr-assets
+
+`ruins.png` and `ruins.yaml` are written by a script; run it again after changing
+a picture (it needs Python with Pillow):
+
+```
+python3 tinr-assets/pack_atlas.py
+```
+
+It packs the pictures in `tinr-assets/256px`, at their real size (8 times
+smaller), and the ones in `tinr-assets/made`: terrain that can be any size
+(`ground`, `rock`, `cave_wall`), and hazy ruins and hills for the background, all
+put together from the artist's pictures. The grey `*-base` and `*-accent` files
+are left out: they are the same pictures without color. There is also a second
+set of character frames (`player_*`, `enemy_*`; the hand's pixel is in a comment).
+
+## Building the map: `levels/ruins.yaml`
+
+The pieces are in `prefabs/ruins/`. They have `Transform.scale` 4, so their sizes
+are in art pixels, and one of those is 4 units of the world.
+
+| Piece | |
+|-------|-|
+| `ground`, `rock` | rock with and without moss on top, as big as `size` says. `at` is its middle |
+| `ledge`, `ledge_short`, `block_mossy`, `table`, `steps`, `overhang`, `bridge`, `plank`, `rope_bridge` | things to stand on. `at` is the middle of the solid part |
+| `road` | one flat top over several pieces of the same height, 1 unit higher than they are. Without it a runner can trip where two of them meet |
+| `unseen` | solid but not drawn, for what you stand on in a big picture |
+| `cave_wall` | the back wall of a cave: hides the sky, stops nobody |
+| `scenery/...` | only to look at. `at` is its foot (`stalactites`, `chain_garland`: its top) |
+| `far/...` | the background, with `Parallax` |
+
+- The highest jump is 130 units: steps of 112 (28 art pixels) are comfortable. The
+  widest is about 200; 160 is comfortable.
+- Let pieces of rock overlap by about 10 art pixels: their sides are ragged.
+- An enemy goes 34 above its ground: half its height, and a bit to land.
+
 ## Input: `input.yaml`
 
 ```yaml
@@ -480,6 +579,7 @@ animation is added.
 | Command                                          | |
 |--------------------------------------------------|-|
 | `cargo run -p tinr_game`                         | play |
+| `cargo run -p tinr_game -- --level room`         | play another level: `levels/room.yaml` |
 | `cargo run -p tinr_game -- --check`              | check the data and exit |
 | `cargo run -p tinr_game -- --headless --frames 600` | run without a window, print a checksum |
 | `cargo run -p tinr_game -- --frames 40 --keys "a@1-30" --screenshot out.png` | hold A for frames 1–30, save frame 40 |

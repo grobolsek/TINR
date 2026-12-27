@@ -1,0 +1,11 @@
+# The same steps, going up to the left.
+extends: ruins/solid
+name: steps
+components:
+  Collider: {shape: rect, size: [12, 28], layer: World}
+  Sprite: {atlas: ruins, region: wall_corner, size: [21, 31], offset: [-4.5, -1.5], flip_x: true}
+children:
+  - prefab: world/solid
+    components:
+      Transform: {pos: [10.5, 6]}
+      Collider: {shape: rect, size: [9, 16], layer: World}

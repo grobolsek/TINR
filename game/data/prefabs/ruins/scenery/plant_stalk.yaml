@@ -1,0 +1,4 @@
+extends: ruins/scenery/base
+name: plant stalk
+components:
+  Sprite: {atlas: ruins, region: plant_red_stalk, size: [10, 38], offset: [0, -19]}

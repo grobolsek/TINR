@@ -1,0 +1,4 @@
+extends: ruins/scenery/base
+name: flag
+components:
+  Sprite: {atlas: ruins, region: flag, size: [17, 27], offset: [0, -13.5]}

@@ -1,0 +1,6 @@
+# The same cliff mirrored: here the pedestal is on the left. `at` is the
+# picture's top-left corner; x is mirrored with flip_x, so the offset is negative.
+extends: ruins/scenery/base
+name: cliff
+components:
+  Sprite: {atlas: ruins, region: cliff, size: [206, 142], offset: [-103, 71], flip_x: true, layer: -3}

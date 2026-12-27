@@ -1,0 +1,6 @@
+# The start of every ruins piece you can stand on. At scale 4 the sizes in these
+# files are in art pixels: one of them is 4 units of the world.
+extends: world/solid
+name: ruins piece
+components:
+  Transform: {scale: 4}

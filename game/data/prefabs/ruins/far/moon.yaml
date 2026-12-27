@@ -1,0 +1,6 @@
+# So far away that it hardly moves.
+extends: ruins/far/base
+name: moon
+components:
+  Parallax: {factor: 0.02}
+  Sprite: {atlas: ruins, region: moon, size: [47, 46], layer: -49}

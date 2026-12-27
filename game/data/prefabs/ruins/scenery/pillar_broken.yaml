@@ -1,0 +1,4 @@
+extends: ruins/scenery/base
+name: pillar broken
+components:
+  Sprite: {atlas: ruins, region: pillar_broken, size: [11, 56], offset: [0, -28]}

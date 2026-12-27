@@ -1,0 +1,6 @@
+# The artist's ground with the ruined gate and the sign on it. `at` is the
+# picture's top-left corner.
+extends: ruins/scenery/base
+name: gate ground
+components:
+  Sprite: {atlas: ruins, region: gate_ground, size: [107, 82], offset: [53.5, 41], layer: -3}

@@ -89,7 +89,8 @@ fn compile(folder: Option<&Path>, data: &Data) -> Result<Atlas, DataError> {
     let image_loc = &image.loc;
     let image = image.str("image")?.to_string();
 
-    let list = data.get("regions").ok_or_else(|| DataError::new(&data.loc, "'regions' is missing"))?;
+    let list =
+        data.get("regions").ok_or_else(|| DataError::new(&data.loc, "'regions' is missing"))?;
     let mut regions = HashMap::new();
     let mut lines = Vec::new(); // (name, where it was written), for the size check
     for (k, v) in list.map("regions")? {
@@ -121,7 +122,8 @@ fn compile(folder: Option<&Path>, data: &Data) -> Result<Atlas, DataError> {
 
 /// Checks a Sprite's data (as written in a prefab, merged over the ones it
 /// extends): `atlas` and `region` come together, the atlas exists and compiles,
-/// and it has the region. A typo is reported at its line, with the regions there are.
+/// it has the region, and a `slice` leaves some of the picture to repeat. A typo
+/// is reported at its line, with the regions there are.
 pub fn check_sprite(world: &mut World, sprite: &Data) -> Result<(), DataError> {
     let (atlas_data, region_data) = match (sprite.get("atlas"), sprite.get("region")) {
         (None, None) => return Ok(()), // drawn as a shape
@@ -133,11 +135,18 @@ pub fn check_sprite(world: &mut World, sprite: &Data) -> Result<(), DataError> {
     let region = region_data.str("region")?;
     // A mistake inside the atlas file keeps its own line; a missing file gets this one.
     let atlas = atlas(world, key).map_err(|e| e.at(&atlas_data.loc))?;
-    if !atlas.regions.contains_key(region) {
+    let Some(&Region { w, h, .. }) = atlas.regions.get(region) else {
         let mut names: Vec<&str> = atlas.regions.keys().map(String::as_str).collect();
         names.sort();
         let msg = format!("atlas '{key}' has no region '{region}' (it has: {})", names.join(", "));
         return Err(DataError::new(&region_data.loc, msg));
+    };
+    if let Some(slice) = sprite.get("slice") {
+        let [left, top, right, bottom]: [u32; 4] = from_data(slice)?;
+        if left + right >= w || top + bottom >= h {
+            let msg = format!("slice leaves nothing to repeat: '{region}' is {w}x{h}");
+            return Err(DataError::new(&slice.loc, msg));
+        }
     }
     Ok(())
 }

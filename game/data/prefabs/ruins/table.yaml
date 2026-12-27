@@ -1,0 +1,6 @@
+# A mossy table: its top is rows 1-5 of the 19x19 picture, 17 pixels wide.
+extends: ruins/solid
+name: table
+components:
+  Collider: {shape: rect, size: [17, 5], layer: World}
+  Sprite: {atlas: ruins, region: platform_table, size: [19, 19], offset: [1, 6]}

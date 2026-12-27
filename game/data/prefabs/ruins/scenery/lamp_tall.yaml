@@ -1,0 +1,4 @@
+extends: ruins/scenery/base
+name: lamp tall
+components:
+  Sprite: {atlas: ruins, region: lamp_tall, size: [6, 16], offset: [0, -8]}

@@ -1,0 +1,7 @@
+# A hanging bridge: it sags to rows 4-6 of the 30x12 picture; the posts at its
+# ends are only to look at.
+extends: ruins/solid
+name: rope bridge
+components:
+  Collider: {shape: rect, size: [30, 3], layer: World}
+  Sprite: {atlas: ruins, region: bridge_rope, size: [30, 12], offset: [0, 0.5]}

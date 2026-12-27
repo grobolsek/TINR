@@ -1,0 +1,8 @@
+# A pier of the viaduct: three pillars on top of each other. `at` is its foot.
+name: pier
+components:
+  Transform: {}
+children:
+  - {prefab: ruins/scenery/pillar_gate, components: {Transform: {pos: [0, 0]}, Sprite: {layer: -8}}}
+  - {prefab: ruins/scenery/pillar_mossy, components: {Transform: {pos: [0, -224]}, Sprite: {layer: -8}}}
+  - {prefab: ruins/scenery/pillar_gate, components: {Transform: {pos: [0, -440]}, Sprite: {layer: -8}}}

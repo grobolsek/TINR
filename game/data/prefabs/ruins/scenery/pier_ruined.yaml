@@ -1,0 +1,8 @@
+# Another pier, with a ruined foot.
+name: pier ruined
+components:
+  Transform: {}
+children:
+  - {prefab: ruins/scenery/pillar_ruined, components: {Transform: {pos: [0, 0]}, Sprite: {layer: -8}}}
+  - {prefab: ruins/scenery/pillar_gate, components: {Transform: {pos: [0, -224]}, Sprite: {layer: -8}}}
+  - {prefab: ruins/scenery/pillar_mossy, components: {Transform: {pos: [0, -440]}, Sprite: {layer: -8}}}

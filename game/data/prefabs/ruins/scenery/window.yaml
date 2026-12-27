@@ -1,0 +1,6 @@
+# A hole in a rock face, with the cave's back wall in it: only to look at. Sliced,
+# so it is as big as the level says.
+extends: ruins/scenery/base
+name: window
+components:
+  Sprite: {atlas: ruins, region: cave_wall, size: [18, 26], slice: [8, 8, 8, 8], layer: -1}

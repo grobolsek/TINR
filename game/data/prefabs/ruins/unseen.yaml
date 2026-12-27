@@ -1,0 +1,6 @@
+# Solid but not drawn: what you stand on where a big picture (a cliff, a viaduct)
+# shows the rock. Press 0 in the game to see these.
+extends: ruins/solid
+name: stone
+components:
+  Collider: {shape: rect, size: [16, 16], layer: World}

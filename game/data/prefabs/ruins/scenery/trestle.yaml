@@ -1,0 +1,4 @@
+extends: ruins/scenery/base
+name: trestle
+components:
+  Sprite: {atlas: ruins, region: trestle, size: [18, 14], offset: [0, -7]}

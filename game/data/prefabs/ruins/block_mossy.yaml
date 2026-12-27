@@ -1,0 +1,7 @@
+# A mossy block. The stone is rows 1-18 of the 19x19 picture (row 0 is tufts),
+# so the Collider is 18 high and the picture's middle is half a pixel above it.
+extends: ruins/solid
+name: block
+components:
+  Collider: {shape: rect, size: [19, 18], layer: World}
+  Sprite: {atlas: ruins, region: block_mossy, size: [19, 19], offset: [0, -0.5]}

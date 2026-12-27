@@ -1,0 +1,727 @@
+{
+  "how_to_use": "Grey value of a *-base / *-accent pixel = one level of its ramp. Tint mode: draw the grey sprite multiplied by the ramp tint. Exact mode: map each grey value to colors[i] (same index as levels[i]).",
+  "ramps": {
+    "stone": {
+      "used_by": "*-base of parts and foreground",
+      "tint": [
+        109,
+        99,
+        133
+      ],
+      "levels": [
+        0.2915,
+        0.3672,
+        0.4302,
+        0.5094,
+        0.6444,
+        0.9308
+      ],
+      "grey_values": [
+        74,
+        94,
+        110,
+        130,
+        164,
+        237
+      ],
+      "colors": [
+        [
+          27,
+          24,
+          47
+        ],
+        [
+          35,
+          31,
+          57
+        ],
+        [
+          43,
+          37,
+          66
+        ],
+        [
+          56,
+          43,
+          74
+        ],
+        [
+          73,
+          56,
+          90
+        ],
+        [
+          113,
+          104,
+          139
+        ]
+      ]
+    },
+    "accent": {
+      "used_by": "*-accent (red moss, banners)",
+      "tint": [
+        173,
+        66,
+        96
+      ],
+      "levels": [
+        0.545,
+        0.6427,
+        0.7583,
+        0.8977
+      ],
+      "grey_values": [
+        139,
+        164,
+        193,
+        229
+      ],
+      "colors": [
+        [
+          94,
+          29,
+          57
+        ],
+        [
+          113,
+          34,
+          64
+        ],
+        [
+          139,
+          37,
+          68
+        ],
+        [
+          167,
+          46,
+          77
+        ]
+      ]
+    },
+    "sky": {
+      "used_by": "bg-layer-sky-base",
+      "tint": [
+        134,
+        133,
+        164
+      ],
+      "levels": [
+        0.9316,
+        0.955,
+        0.9747,
+        0.9952
+      ],
+      "grey_values": [
+        238,
+        244,
+        249,
+        254
+      ],
+      "colors": [
+        [
+          124,
+          123,
+          154
+        ],
+        [
+          128,
+          127,
+          158
+        ],
+        [
+          131,
+          129,
+          161
+        ],
+        [
+          134,
+          132,
+          164
+        ]
+      ]
+    },
+    "moon": {
+      "used_by": "bg-moon-base",
+      "tint": [
+        156,
+        155,
+        180
+      ],
+      "levels": [
+        0.9548,
+        0.983,
+        0.9898
+      ],
+      "grey_values": [
+        243,
+        251,
+        252
+      ],
+      "colors": [
+        [
+          145,
+          144,
+          172
+        ],
+        [
+          153,
+          151,
+          178
+        ],
+        [
+          154,
+          153,
+          179
+        ]
+      ]
+    },
+    "far": {
+      "used_by": "bg-layer-far-base",
+      "tint": [
+        158,
+        157,
+        182
+      ],
+      "levels": [
+        0.4623,
+        0.5541,
+        0.6185,
+        0.6969,
+        0.7818,
+        0.9533
+      ],
+      "grey_values": [
+        118,
+        141,
+        158,
+        178,
+        199,
+        243
+      ],
+      "colors": [
+        [
+          66,
+          63,
+          92
+        ],
+        [
+          81,
+          81,
+          112
+        ],
+        [
+          92,
+          91,
+          123
+        ],
+        [
+          105,
+          104,
+          136
+        ],
+        [
+          119,
+          118,
+          149
+        ],
+        [
+          150,
+          148,
+          176
+        ]
+      ]
+    }
+  },
+  "parts": {
+    "ledge-corner": {
+      "size": [
+        19,
+        18
+      ],
+      "files": {
+        "color": "bg-ledge-corner.png",
+        "base": "bg-ledge-corner-base.png",
+        "accent": "bg-ledge-corner-accent.png"
+      }
+    },
+    "ground-arch": {
+      "size": [
+        57,
+        34
+      ],
+      "files": {
+        "color": "bg-ground-arch.png",
+        "base": "bg-ground-arch-base.png",
+        "accent": "bg-ground-arch-accent.png"
+      }
+    },
+    "ledge-thin-1": {
+      "size": [
+        19,
+        9
+      ],
+      "files": {
+        "color": "bg-ledge-thin-1.png",
+        "base": "bg-ledge-thin-1-base.png",
+        "accent": "bg-ledge-thin-1-accent.png"
+      }
+    },
+    "ledge-step": {
+      "size": [
+        20,
+        12
+      ],
+      "files": {
+        "color": "bg-ledge-step.png",
+        "base": "bg-ledge-step-base.png",
+        "accent": "bg-ledge-step-accent.png"
+      }
+    },
+    "platform-wide": {
+      "size": [
+        59,
+        32
+      ],
+      "files": {
+        "color": "bg-platform-wide.png",
+        "base": "bg-platform-wide-base.png",
+        "accent": "bg-platform-wide-accent.png"
+      }
+    },
+    "ledge-thin-2": {
+      "size": [
+        19,
+        7
+      ],
+      "files": {
+        "color": "bg-ledge-thin-2.png",
+        "base": "bg-ledge-thin-2-base.png",
+        "accent": "bg-ledge-thin-2-accent.png"
+      }
+    },
+    "block-mossy": {
+      "size": [
+        19,
+        19
+      ],
+      "files": {
+        "color": "bg-block-mossy.png",
+        "base": "bg-block-mossy-base.png",
+        "accent": "bg-block-mossy-accent.png"
+      }
+    },
+    "ledge-thin-3": {
+      "size": [
+        10,
+        9
+      ],
+      "files": {
+        "color": "bg-ledge-thin-3.png",
+        "base": "bg-ledge-thin-3-base.png",
+        "accent": "bg-ledge-thin-3-accent.png"
+      }
+    },
+    "wall-corner": {
+      "size": [
+        21,
+        31
+      ],
+      "files": {
+        "color": "bg-wall-corner.png",
+        "base": "bg-wall-corner-base.png",
+        "accent": "bg-wall-corner-accent.png"
+      }
+    },
+    "platform-table": {
+      "size": [
+        19,
+        19
+      ],
+      "files": {
+        "color": "bg-platform-table.png",
+        "base": "bg-platform-table-base.png",
+        "accent": "bg-platform-table-accent.png"
+      }
+    },
+    "ledge-thin-4": {
+      "size": [
+        27,
+        12
+      ],
+      "files": {
+        "color": "bg-ledge-thin-4.png",
+        "base": "bg-ledge-thin-4-base.png",
+        "accent": "bg-ledge-thin-4-accent.png"
+      }
+    },
+    "pillar-ruined": {
+      "size": [
+        21,
+        57
+      ],
+      "files": {
+        "color": "bg-pillar-ruined.png",
+        "base": "bg-pillar-ruined-base.png"
+      }
+    },
+    "ledge-post": {
+      "size": [
+        5,
+        9
+      ],
+      "files": {
+        "color": "bg-ledge-post.png",
+        "base": "bg-ledge-post-base.png",
+        "accent": "bg-ledge-post-accent.png"
+      }
+    },
+    "ledge-thin-5": {
+      "size": [
+        22,
+        9
+      ],
+      "files": {
+        "color": "bg-ledge-thin-5.png",
+        "base": "bg-ledge-thin-5-base.png",
+        "accent": "bg-ledge-thin-5-accent.png"
+      }
+    },
+    "pillar-gate": {
+      "size": [
+        19,
+        57
+      ],
+      "files": {
+        "color": "bg-pillar-gate.png",
+        "base": "bg-pillar-gate-base.png"
+      }
+    },
+    "bridge-1": {
+      "size": [
+        24,
+        12
+      ],
+      "files": {
+        "color": "bg-bridge-1.png",
+        "base": "bg-bridge-1-base.png"
+      }
+    },
+    "pillar-broken": {
+      "size": [
+        11,
+        56
+      ],
+      "files": {
+        "color": "bg-pillar-broken.png",
+        "base": "bg-pillar-broken-base.png"
+      }
+    },
+    "pillar-thin": {
+      "size": [
+        5,
+        57
+      ],
+      "files": {
+        "color": "bg-pillar-thin.png",
+        "base": "bg-pillar-thin-base.png"
+      }
+    },
+    "bridge-2": {
+      "size": [
+        25,
+        9
+      ],
+      "files": {
+        "color": "bg-bridge-2.png",
+        "base": "bg-bridge-2-base.png"
+      }
+    },
+    "pillar-mossy": {
+      "size": [
+        16,
+        57
+      ],
+      "files": {
+        "color": "bg-pillar-mossy.png",
+        "base": "bg-pillar-mossy-base.png",
+        "accent": "bg-pillar-mossy-accent.png"
+      }
+    },
+    "plant-red": {
+      "size": [
+        8,
+        23
+      ],
+      "files": {
+        "color": "bg-plant-red.png",
+        "base": "bg-plant-red-base.png",
+        "accent": "bg-plant-red-accent.png"
+      }
+    },
+    "tree-dead-1": {
+      "size": [
+        12,
+        24
+      ],
+      "files": {
+        "color": "bg-tree-dead-1.png",
+        "base": "bg-tree-dead-1-base.png"
+      }
+    },
+    "bridge-3": {
+      "size": [
+        33,
+        10
+      ],
+      "files": {
+        "color": "bg-bridge-3.png",
+        "base": "bg-bridge-3-base.png"
+      }
+    },
+    "plant-red-bulb": {
+      "size": [
+        7,
+        24
+      ],
+      "files": {
+        "color": "bg-plant-red-bulb.png",
+        "base": "bg-plant-red-bulb-base.png",
+        "accent": "bg-plant-red-bulb-accent.png"
+      }
+    },
+    "tree-dead-2": {
+      "size": [
+        14,
+        20
+      ],
+      "files": {
+        "color": "bg-tree-dead-2.png",
+        "base": "bg-tree-dead-2-base.png",
+        "accent": "bg-tree-dead-2-accent.png"
+      }
+    },
+    "plant-twig": {
+      "size": [
+        6,
+        27
+      ],
+      "files": {
+        "color": "bg-plant-twig.png",
+        "base": "bg-plant-twig-base.png"
+      }
+    },
+    "plant-red-stalk": {
+      "size": [
+        10,
+        38
+      ],
+      "files": {
+        "color": "bg-plant-red-stalk.png",
+        "base": "bg-plant-red-stalk-base.png",
+        "accent": "bg-plant-red-stalk-accent.png"
+      }
+    },
+    "crate": {
+      "size": [
+        16,
+        12
+      ],
+      "files": {
+        "color": "bg-crate.png",
+        "base": "bg-crate-base.png",
+        "accent": "bg-crate-accent.png"
+      }
+    },
+    "chain-garland": {
+      "size": [
+        36,
+        25
+      ],
+      "files": {
+        "color": "bg-chain-garland.png",
+        "base": "bg-chain-garland-base.png"
+      }
+    },
+    "bridge-rope": {
+      "size": [
+        30,
+        12
+      ],
+      "files": {
+        "color": "bg-bridge-rope.png",
+        "base": "bg-bridge-rope-base.png"
+      }
+    },
+    "grass-tuft": {
+      "size": [
+        17,
+        10
+      ],
+      "files": {
+        "color": "bg-grass-tuft.png",
+        "base": "bg-grass-tuft-base.png",
+        "accent": "bg-grass-tuft-accent.png"
+      }
+    },
+    "ladder": {
+      "size": [
+        7,
+        32
+      ],
+      "files": {
+        "color": "bg-ladder.png",
+        "base": "bg-ladder-base.png"
+      }
+    },
+    "lantern-post": {
+      "size": [
+        7,
+        20
+      ],
+      "files": {
+        "color": "bg-lantern-post.png",
+        "base": "bg-lantern-post-base.png"
+      }
+    },
+    "trestle": {
+      "size": [
+        18,
+        14
+      ],
+      "files": {
+        "color": "bg-trestle.png",
+        "base": "bg-trestle-base.png"
+      }
+    },
+    "banner": {
+      "size": [
+        26,
+        36
+      ],
+      "files": {
+        "color": "bg-banner.png",
+        "base": "bg-banner-base.png",
+        "accent": "bg-banner-accent.png"
+      }
+    },
+    "pole": {
+      "size": [
+        3,
+        24
+      ],
+      "files": {
+        "color": "bg-pole.png",
+        "base": "bg-pole-base.png"
+      }
+    },
+    "target-sign": {
+      "size": [
+        17,
+        35
+      ],
+      "files": {
+        "color": "bg-target-sign.png",
+        "base": "bg-target-sign-base.png"
+      }
+    },
+    "ring-monument": {
+      "size": [
+        38,
+        76
+      ],
+      "files": {
+        "color": "bg-ring-monument.png",
+        "base": "bg-ring-monument-base.png"
+      }
+    },
+    "fx-dots": {
+      "size": [
+        5,
+        19
+      ],
+      "files": {
+        "color": "bg-fx-dots.png",
+        "base": "bg-fx-dots-base.png"
+      }
+    },
+    "fx-ring-dotted": {
+      "size": [
+        10,
+        8
+      ],
+      "files": {
+        "color": "bg-fx-ring-dotted.png",
+        "base": "bg-fx-ring-dotted-base.png"
+      }
+    },
+    "fx-ring": {
+      "size": [
+        7,
+        8
+      ],
+      "files": {
+        "color": "bg-fx-ring.png",
+        "base": "bg-fx-ring-base.png"
+      }
+    },
+    "fx-streak": {
+      "size": [
+        1,
+        9
+      ],
+      "files": {
+        "color": "bg-fx-streak.png",
+        "base": "bg-fx-streak-base.png"
+      }
+    },
+    "moon": {
+      "size": [
+        47,
+        46
+      ],
+      "ramp": "moon",
+      "position_in_scene": [
+        192,
+        4
+      ],
+      "files": {
+        "color": "bg-moon.png",
+        "base": "bg-moon-base.png"
+      }
+    },
+    "layer-sky": {
+      "size": [
+        418,
+        142
+      ],
+      "files": {
+        "color": "bg-layer-sky.png",
+        "base": "bg-layer-sky-base.png"
+      },
+      "ramp": "sky"
+    },
+    "layer-far": {
+      "size": [
+        418,
+        142
+      ],
+      "files": {
+        "color": "bg-layer-far.png",
+        "base": "bg-layer-far-base.png"
+      },
+      "ramp": "far"
+    },
+    "layer-foreground": {
+      "size": [
+        418,
+        142
+      ],
+      "files": {
+        "color": "bg-layer-foreground.png",
+        "base": "bg-layer-foreground-base.png",
+        "accent": "bg-layer-foreground-accent.png"
+      }
+    }
+  }
+}

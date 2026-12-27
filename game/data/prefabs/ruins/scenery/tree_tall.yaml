@@ -1,0 +1,4 @@
+extends: ruins/scenery/base
+name: tree tall
+components:
+  Sprite: {atlas: ruins, region: tree_dead_1, size: [12, 24], offset: [0, -12]}

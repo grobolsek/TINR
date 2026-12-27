@@ -1,0 +1,5 @@
+# The same without the moss: ceilings, walls, rock nobody walks on.
+extends: ruins/ground
+name: rock
+components:
+  Sprite: {region: rock, slice: [8, 8, 8, 8]}

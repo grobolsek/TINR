@@ -1,0 +1,4 @@
+extends: ruins/scenery/base
+name: crate
+components:
+  Sprite: {atlas: ruins, region: crate, size: [16, 12], offset: [0, -6]}

@@ -1,6 +1,7 @@
 # The ruins: 13312 units wide and 2960 high (y points down).
 #
-# Changing it: save this file while the game runs and the map restarts with it.
+# Changing it: save this file while the game runs and the map restarts with it. After
+# that, `cargo check-map` tells whether it can still be played everywhere.
 # With the hitboxes on (key 0) the mouse shows the position to write as `at`.
 # - `at` is in units, `size` in art pixels; one art pixel is 4 units.
 # - `at` is the middle of what is solid (ground, ledges, bridges) and the foot of
@@ -54,7 +55,7 @@ spawns:
   - {prefab: ruins/road, at: [664, 401], size: [96, 3]}
   - {prefab: ruins/plank, at: [994, 442]}
   - {prefab: ruins/road, at: [1074, 441], size: [65, 3]}
-  - {prefab: ruins/ledge_short, at: [536, 326]}
+  - {prefab: ruins/ledge_short, at: [516, 326]}
   - {prefab: ruins/scenery/pillar_broken, at: [640, 396]}
   - {prefab: ruins/ledge, at: [640, 160]}
   - {prefab: ruins/ledge_short, at: [784, 54]}
@@ -90,13 +91,13 @@ spawns:
   - {prefab: ruins/scenery/pillar_broken, at: [1720, -232]}
   - {prefab: ruins/scenery/pillar_mossy, at: [1848, -232]}
   - {prefab: ruins/scenery/chain_garland, at: [1784, -216]}
-  - {prefab: enemies/red, at: [1640, -266]}
+  - {prefab: enemies/thrower, at: [1640, -266]}
   - {prefab: ruins/scenery/plant_red, at: [2160, -136]}
   - {prefab: ruins/scenery/grass_tuft, at: [2520, -136]}
   - {prefab: ruins/scenery/ring_monument, at: [2760, -136]}
   - {prefab: ruins/scenery/target_sign, at: [2968, -136]}
   - {prefab: ruins/scenery/reeds, at: [2880, -136]}
-  - {prefab: enemies/red, at: [2656, -170]}
+  - {prefab: enemies/hunter, at: [2656, -170]}
   # inside
   - {prefab: ruins/scenery/lamp_tall, at: [1520, 376]}
   - {prefab: ruins/scenery/crate, at: [1592, 376]}
@@ -111,7 +112,7 @@ spawns:
   - {prefab: ruins/ledge_short, at: [2360, 82]}
   - {prefab: ruins/ledge_short, at: [2288, -22]}
   - {prefab: ruins/scenery/plant_red, at: [2192, 472]}
-  - {prefab: enemies/red, at: [2304, 438]}
+  - {prefab: enemies/hunter, at: [2304, 438]}
   - {prefab: ruins/scenery/pillar_ruined, at: [2544, 568]}
   - {prefab: ruins/scenery/pillar_gate, at: [2800, 568]}
   - {prefab: ruins/scenery/pillar_gate, at: [2800, 344], components: {Sprite: {flip_x: true}}}
@@ -122,7 +123,7 @@ spawns:
   - {prefab: ruins/scenery/sign, at: [3136, 568]}
   - {prefab: ruins/scenery/grass_tuft, at: [2560, 568]}
   - {prefab: enemies/red, at: [2760, 534]}
-  - {prefab: enemies/red, at: [3008, 534]}
+  - {prefab: enemies/thrower, at: [3008, 534]}
 
   # ---- 3. the caves under it (820 to 3230) -------------------------------------------------
   - {prefab: ruins/cave_wall, at: [2028, 984], size: [622, 172]}
@@ -133,12 +134,12 @@ spawns:
   - {prefab: ruins/scenery/stalactites, at: [2112, 808], size: [144, 45]}
   - {prefab: ruins/scenery/stalactites, at: [2728, 936], size: [156, 45]}
   # the well: up to the cliffs again
-  - {prefab: ruins/ledge_short, at: [868, 1110]}
-  - {prefab: ruins/ledge_short, at: [988, 1006]}
-  - {prefab: ruins/ledge_short, at: [868, 902]}
-  - {prefab: ruins/ledge_short, at: [988, 798]}
-  - {prefab: ruins/ledge_short, at: [868, 694]}
-  - {prefab: ruins/ledge_short, at: [988, 590]}
+  - {prefab: ruins/ledge_short, at: [868, 1106]}
+  - {prefab: ruins/ledge_short, at: [988, 998]}
+  - {prefab: ruins/ledge_short, at: [868, 890]}
+  - {prefab: ruins/ledge_short, at: [988, 782]}
+  - {prefab: ruins/ledge_short, at: [868, 674]}
+  - {prefab: ruins/ledge_short, at: [964, 566]}
   - {prefab: ruins/scenery/plant_red, at: [952, 1200]}
   - {prefab: ruins/scenery/lamp, at: [1120, 1200]}
   - {prefab: ruins/scenery/crate, at: [1320, 1200]}
@@ -157,7 +158,7 @@ spawns:
   - {prefab: ruins/scenery/reeds, at: [2224, 1304]}
   - {prefab: ruins/scenery/plant_red, at: [2064, 1304]}
   - {prefab: enemies/red, at: [1880, 1270]}
-  - {prefab: enemies/red, at: [2240, 1270]}
+  - {prefab: enemies/hunter, at: [2240, 1270]}
   - {prefab: ruins/scenery/lamp_tall, at: [2560, 1200]}
   - {prefab: ruins/scenery/trestle, at: [2704, 1200]}
   - {prefab: ruins/scenery/crate, at: [2800, 1200]}
@@ -243,7 +244,7 @@ spawns:
   - {prefab: ruins/scenery/grass_tuft, at: [3400, 568]}
   - {prefab: ruins/scenery/reeds, at: [4720, 568]}
   - {prefab: enemies/red, at: [3720, 534]}
-  - {prefab: enemies/red, at: [4960, 534]}
+  - {prefab: enemies/thrower, at: [4960, 534]}
   # the ground of the gorge
   - {prefab: ruins/scenery/tree_tall, at: [3344, 1200]}
   - {prefab: ruins/scenery/reeds, at: [3520, 1200]}
@@ -275,7 +276,7 @@ spawns:
   - {prefab: ruins/scenery/lantern_post, at: [5320, 1200]}
   - {prefab: ruins/scenery/grass_tuft, at: [5480, 1200]}
   - {prefab: enemies/red, at: [3736, 1166]}
-  - {prefab: enemies/red, at: [3968, 1166], components: {Facing: {dir: 1}}}
+  - {prefab: enemies/hunter, at: [3968, 1166], components: {Facing: {dir: 1}}}
   - {prefab: enemies/red, at: [5080, 1166]}
 
   # ---- 5. the towers (5600 to 6560) --------------------------------------------------------
@@ -311,7 +312,7 @@ spawns:
   - {prefab: ruins/scenery/tree_tall, at: [6000, -368]}
   - {prefab: ruins/scenery/lantern_post, at: [6120, -368]}
   - {prefab: ruins/scenery/grass_tuft, at: [6048, -368]}
-  - {prefab: enemies/red, at: [6072, -402]}
+  - {prefab: enemies/thrower, at: [6072, -402]}
   - {prefab: ruins/ledge_short, at: [5680, -166]}
   - {prefab: ruins/ledge_short, at: [5856, -262]}
   # the climb between them
@@ -332,7 +333,7 @@ spawns:
   - {prefab: ruins/scenery/reeds, at: [6320, 568]}
   - {prefab: ruins/scenery/sign, at: [5800, 568]}
   - {prefab: enemies/red, at: [5760, 534]}
-  - {prefab: enemies/red, at: [6400, 534]}
+  - {prefab: enemies/hunter, at: [6400, 534]}
 
   # ---- 6. the temple (6560 to 9760) --------------------------------------------------------
   - {prefab: ruins/ground, at: [7676, -48], size: [82, 96]}
@@ -358,7 +359,7 @@ spawns:
   - {prefab: ruins/scenery/banner, at: [7680, -760]}
   - {prefab: ruins/scenery/grass_tuft, at: [7560, -760]}
   - {prefab: enemies/red, at: [6960, -794]}
-  - {prefab: enemies/red, at: [7372, -794]}
+  - {prefab: enemies/thrower, at: [7372, -794]}
   - {prefab: ruins/scenery/target_sign, at: [8104, -760]}
   - {prefab: ruins/scenery/pillar_mossy, at: [8240, -760]}
   - {prefab: ruins/scenery/ring_monument, at: [8424, -760]}
@@ -367,7 +368,7 @@ spawns:
   - {prefab: ruins/scenery/lantern_post, at: [8736, -760]}
   - {prefab: ruins/steps, at: [8860, -816]}
   - {prefab: enemies/red, at: [8320, -794]}
-  - {prefab: enemies/red, at: [8560, -794]}
+  - {prefab: enemies/hunter, at: [8560, -794]}
   - {prefab: ruins/scenery/flag, at: [9000, -864]}
   - {prefab: ruins/scenery/pillar_gate, at: [9136, -864]}
   - {prefab: ruins/scenery/ring_monument, at: [9320, -864]}
@@ -375,7 +376,7 @@ spawns:
   - {prefab: ruins/scenery/grass_tuft, at: [9200, -864]}
   - {prefab: ruins/scenery/reeds, at: [9440, -864]}
   - {prefab: enemies/red, at: [9240, -898]}
-  - {prefab: enemies/red, at: [9408, -898]}
+  - {prefab: enemies/thrower, at: [9408, -898]}
 
   # ---- 7. the gallery inside the temple's rock (7520 to 9760) ------------------------------
   - {prefab: ruins/cave_wall, at: [8660, -336], size: [574, 80]}
@@ -404,7 +405,7 @@ spawns:
   - {prefab: ruins/scenery/sign, at: [9280, -224]}
   - {prefab: ruins/scenery/lantern_post, at: [9432, -224]}
   - {prefab: enemies/red, at: [8360, -258]}
-  - {prefab: enemies/red, at: [8800, -258]}
+  - {prefab: enemies/hunter, at: [8800, -258]}
   - {prefab: enemies/red, at: [9336, -258]}
   # the well: up to the temple and the terraces
   - {prefab: ruins/ledge_short, at: [9712, -318]}
@@ -435,7 +436,7 @@ spawns:
   - {prefab: ruins/scenery/ring_monument, at: [7572, 504]}
   - {prefab: ruins/scenery/pillar_gate, at: [7680, 504], components: {Sprite: {flip_x: true}}}
   - {prefab: enemies/red, at: [7328, 534]}
-  - {prefab: enemies/red, at: [7620, 470]}
+  - {prefab: enemies/hunter, at: [7620, 470]}
   - {prefab: ruins/scenery/plant_red, at: [7904, 568]}
   - {prefab: ruins/scenery/reeds, at: [7936, 568]}
   - {prefab: ruins/scenery/tree_dead, at: [8064, 568]}
@@ -449,7 +450,7 @@ spawns:
   - {prefab: ruins/scenery/reeds, at: [8936, 672]}
   - {prefab: ruins/scenery/lantern_post, at: [8264, 672]}
   - {prefab: enemies/red, at: [8480, 638]}
-  - {prefab: enemies/red, at: [8840, 638]}
+  - {prefab: enemies/thrower, at: [8840, 638]}
   - {prefab: ruins/scenery/pillar_thin, at: [9008, 672]}
   - {prefab: ruins/scenery/pillar_thin, at: [9144, 568]}
   - {prefab: ruins/scenery/pillar_thin, at: [10088, 568]}
@@ -470,7 +471,7 @@ spawns:
   - {prefab: ruins/ledge, at: [10144, 408]}
   - {prefab: ruins/bridge, at: [10320, 302]}
   - {prefab: enemies/red, at: [9600, 534]}
-  - {prefab: enemies/red, at: [10240, 534]}
+  - {prefab: enemies/hunter, at: [10240, 534]}
   - {prefab: enemies/red, at: [10760, 534]}
 
   # ---- 9. the red terraces (9760 to 11680) -------------------------------------------------
@@ -508,9 +509,9 @@ spawns:
   - {prefab: ruins/scenery/plant_red, at: [11384, 160]}
   - {prefab: ruins/scenery/reeds, at: [11576, 268]}
   - {prefab: ruins/scenery/tree_tall, at: [11616, 268]}
-  - {prefab: enemies/red, at: [10240, -586]}
+  - {prefab: enemies/thrower, at: [10240, -586]}
   - {prefab: enemies/red, at: [10640, -378]}
-  - {prefab: enemies/red, at: [11584, 234]}
+  - {prefab: enemies/hunter, at: [11584, 234]}
 
   # ---- 10. the last aqueduct (11290 to 13312), over what follows ---------------------------
   - {prefab: ruins/scenery/arch, at: [11400, -136]}
@@ -528,7 +529,7 @@ spawns:
   - {prefab: ruins/scenery/lamp_tall, at: [11560, -136]}
   - {prefab: ruins/scenery/reeds, at: [11720, -136]}
   - {prefab: ruins/scenery/sign, at: [11872, -136]}
-  - {prefab: enemies/red, at: [11648, -170]}
+  - {prefab: enemies/thrower, at: [11648, -170]}
   # the rest of it has fallen: jump
   - {prefab: ruins/rope_bridge, at: [12048, -114]}
   - {prefab: ruins/ledge, at: [12200, -136]}
@@ -546,7 +547,7 @@ spawns:
   - {prefab: ruins/scenery/tree_tall, at: [13288, -232]}
   - {prefab: ruins/scenery/reeds, at: [13160, -232]}
   - {prefab: enemies/red, at: [13128, -266]}
-  - {prefab: enemies/red, at: [13248, -266]}
+  - {prefab: enemies/hunter, at: [13248, -266]}
 
   # ---- 11. the last cliff (11680 to 13312): the first one, mirrored ------------------------
   - {prefab: ruins/scenery/cliff_left, at: [12488, 0]}
@@ -566,12 +567,12 @@ spawns:
   - {prefab: ruins/road, at: [12648, 401], size: [96, 3]}
   - {prefab: ruins/plank, at: [12318, 442]}
   - {prefab: ruins/road, at: [12238, 441], size: [65, 3]}
-  - {prefab: ruins/ledge_short, at: [12776, 326]}
+  - {prefab: ruins/ledge_short, at: [12796, 326]}
   - {prefab: ruins/scenery/reeds, at: [11776, 376]}
   - {prefab: ruins/scenery/lantern_post, at: [11736, 376]}
   - {prefab: enemies/red, at: [12200, 402]}
-  - {prefab: enemies/red, at: [12680, 362]}
-  - {prefab: enemies/red, at: [12920, 198]}
+  - {prefab: enemies/thrower, at: [12680, 362]}
+  - {prefab: enemies/hunter, at: [12920, 198]}
   # what is under it
   - {prefab: ruins/cave_wall, at: [12204, 780], size: [198, 90]}
   - {prefab: ruins/ground, at: [12196, 1220], size: [202, 150]}

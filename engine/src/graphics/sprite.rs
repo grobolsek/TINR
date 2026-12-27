@@ -5,6 +5,7 @@ use serde::Deserialize;
 
 use crate::Vec2;
 use crate::graphics::atlas::Atlases;
+use crate::graphics::debug::DebugLines;
 use crate::graphics::hud::Hud;
 use crate::runtime::app::{App, Plugin};
 
@@ -111,5 +112,6 @@ impl Plugin for RenderPlugin {
         app.register_component::<Sprite>("Sprite");
         app.world.init_resource::<Atlases>();
         app.world.init_resource::<Hud>();
+        app.world.init_resource::<DebugLines>();
     }
 }

@@ -286,17 +286,103 @@ fn an_enemy_does_not_see_through_walls_or_too_far() {
 }
 
 #[test]
-fn an_enemy_stops_at_a_ledge() {
+fn an_enemy_keeps_after_the_player_for_a_moment_when_it_cannot_see_it() {
     let (mut app, player) = arena();
-    // The player on the long floor, the enemy on a block 64 higher.
-    solid(&mut app, Vec2::new(300.0, STAND), Vec2::new(200.0, 64.0)); // x 200 to 400
-    let e = spawn_prefab(&mut app.world, "enemies/red", Some(Vec2::new(300.0, STAND - 64.0)));
-    let e = e.unwrap();
-    app.world.get_mut::<Transform>(player).unwrap().pos.x = 60.0;
-    frames(&mut app, 200);
-    let at = app.world.get::<Transform>(e).unwrap().pos;
+    let e = enemy(&mut app, 300.0);
+    frames(&mut app, 10);
+    assert_eq!(mode(&app, e), Mode::Chase);
+    put(&mut app, player, Vec2::new(-1500.0, STAND)); // far out of sight
+    let memory = app.world.get::<Brain>(e).unwrap().memory;
+    frames(&mut app, (memory * 60.0) as u32 - 5);
+    assert_eq!(mode(&app, e), Mode::Chase, "it remembers");
+    frames(&mut app, 10);
+    assert_eq!(mode(&app, e), Mode::Idle, "and gives up");
+}
+
+// ---- jumping enemies --------------------------------------------------------------
+
+fn at(app: &App, e: Entity) -> Vec2 {
+    app.world.get::<Transform>(e).unwrap().pos
+}
+
+fn put(app: &mut App, e: Entity, to: Vec2) {
+    app.world.get_mut::<Transform>(e).unwrap().pos = to;
+}
+
+/// Runs up to `n` frames until `done`; whether it came to that.
+fn until(app: &mut App, n: u32, done: impl Fn(&App) -> bool) -> bool {
+    (0..n).any(|_| {
+        frames(app, 1);
+        done(app)
+    })
+}
+
+/// Two platforms 200 above the long floor, with a gap from x = 0 to `gap`: the
+/// player on the left one, an enemy on the right one. Returns the enemy.
+fn across_a_gap(app: &mut App, player: Entity, gap: f32) -> Entity {
+    solid(app, Vec2::new(-200.0, -2190.0), Vec2::new(400.0, 20.0));
+    solid(app, Vec2::new(gap + 200.0, -2190.0), Vec2::new(400.0, 20.0));
+    put(app, player, Vec2::new(-60.0, STAND - 200.0));
+    let e = enemy(app, gap + 150.0);
+    put(app, e, Vec2::new(gap + 150.0, STAND - 200.0));
+    frames(app, 1);
+    e
+}
+
+#[test]
+fn an_enemy_jumps_over_a_gap_to_the_player() {
+    let (mut app, player) = arena();
+    let e = across_a_gap(&mut app, player, 60.0);
+    assert!(until(&mut app, 240, |app| mode(app, e) == Mode::Jump));
+    assert!(at(&app, e).x < 75.0, "from the edge, not before: {}", at(&app, e));
+    assert!(until(&mut app, 120, |app| mode(app, e) == Mode::WindUp), "it lands and attacks");
+    let there = at(&app, e);
+    assert!(there.x < 16.0 && (there.y - (STAND - 200.0)).abs() < 1.0, "{there}");
+}
+
+#[test]
+fn an_enemy_does_not_jump_where_it_cannot_land() {
+    let (mut app, player) = arena();
+    let e = across_a_gap(&mut app, player, 130.0); // further than it can jump
+    frames(&mut app, 240);
+    let there = at(&app, e);
     assert_eq!(mode(&app, e), Mode::Chase, "it does see the player");
-    assert!((200.0..240.0).contains(&at.x) && (at.y - (STAND - 64.0)).abs() < 1.0, "{at}");
+    assert!((130.0..145.0).contains(&there.x), "at the edge: {there}");
+    assert!((there.y - (STAND - 200.0)).abs() < 1.0, "not down there: {there}");
+}
+
+/// A block 96 high on the long floor, from x = 100 to 300.
+fn block(app: &mut App) {
+    solid(app, Vec2::new(200.0, -2048.0), Vec2::new(200.0, 96.0));
+}
+
+#[test]
+fn an_enemy_follows_the_player_onto_a_block_and_down_again() {
+    let (mut app, player) = arena();
+    block(&mut app);
+    // Near the edge: from further back the block itself would hide the player.
+    put(&mut app, player, Vec2::new(262.0, STAND - 96.0));
+    let e = enemy(&mut app, 420.0);
+    let as_high = |app: &App, up: f32| (at(app, e).y - (STAND - up)).abs() < 1.0;
+    assert!(until(&mut app, 300, |app| mode(app, e) == Mode::WindUp), "never got there");
+    assert!(as_high(&app, 96.0), "attacks from up there, not from below: {}", at(&app, e));
+
+    put(&mut app, player, Vec2::new(0.0, STAND));
+    assert!(until(&mut app, 400, |app| as_high(app, 0.0) && at(app, e).x < 100.0), "stays up");
+}
+
+#[test]
+fn an_enemy_that_does_not_jump_stays_on_its_ledge() {
+    let (mut app, player) = arena();
+    block(&mut app);
+    put(&mut app, player, Vec2::new(-120.0, STAND));
+    let e = enemy(&mut app, 200.0);
+    put(&mut app, e, Vec2::new(135.0, STAND - 96.0));
+    app.world.get_mut::<Brain>(e).unwrap().jumps = false;
+    assert!(until(&mut app, 60, |app| mode(app, e) == Mode::Chase), "it does see the player");
+    frames(&mut app, 200);
+    let there = at(&app, e);
+    assert!((100.0..140.0).contains(&there.x) && (there.y - (STAND - 96.0)).abs() < 1.0, "{there}");
 }
 
 #[test]

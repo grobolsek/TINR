@@ -66,9 +66,14 @@ fn detect(world: &mut World) -> Vec<Touching> {
     touches
 }
 
-/// Pairs that never collide: parts of one object (same ChildOf root), and a
-/// projectile with whoever fired it (its Instigator).
+/// Pairs that never collide: two things that never move (most of a big level),
+/// parts of one object (same ChildOf root), and a projectile with whoever fired it
+/// (its Instigator).
 fn ignored(world: &World, a: Entity, b: Entity) -> bool {
+    let fixed = |e: Entity| world.get::<Body>(e).is_some_and(|body| body.is_static);
+    if fixed(a) && fixed(b) {
+        return true;
+    }
     let (ra, rb) = (root(world, a), root(world, b));
     let fired_by = |x: Entity, y: Entity| world.get::<Instigator>(x).is_some_and(|i| i.0 == y);
     ra == rb || fired_by(ra, rb) || fired_by(rb, ra)

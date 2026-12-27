@@ -409,3 +409,16 @@ fn a_ray_enters_through_the_side_it_comes_from() {
     assert_eq!(hit, Some((Vec2::new(30.0, 50.0), Vec2::NEG_Y)));
     assert_eq!(enter(&floor, at(0.0, 50.0), (30.0, 100.0), (30.0, 0.0)), None, "from below");
 }
+
+#[test]
+fn a_point_is_inside_a_shape_or_not() {
+    use tinr_engine::physics::collision::ray::inside;
+    let p = Vec2::new;
+    assert!(inside(&circle(10.0, 0.0, 5.0), p(14.0, 0.0)));
+    assert!(!inside(&circle(10.0, 0.0, 5.0), p(14.0, 4.0)));
+    assert!(inside(&floor(), p(300.0, 1.0)) && !inside(&floor(), p(300.0, -1.0)));
+    // In a box 20 x 4; and in the same box, but only once it is turned upright.
+    assert!(inside(&rect(0.0, 0.0, 20.0, 4.0, 0.0), p(9.0, 1.0)));
+    assert!(!inside(&rect(0.0, 0.0, 20.0, 4.0, 0.0), p(1.0, 9.0)));
+    assert!(inside(&rect(0.0, 0.0, 20.0, 4.0, 2.0 * FRAC_PI_4), p(1.0, 9.0)));
+}

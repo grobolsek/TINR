@@ -11,7 +11,7 @@ data/
 ├── prefabs/            entity templates
 │   ├── camera.yaml     follows the player through a level bigger than the window
 │   ├── characters/     base.yaml: what the player and every enemy have
-│   ├── enemies/        enemies (red)
+│   ├── enemies/        enemies (red, hunter, thrower)
 │   ├── items/          things characters hold (spear, sword)
 │   ├── ruins/          the pieces of the big map, with scenery/ and far/ (background)
 │   └── world/          walls, floor, platforms
@@ -22,7 +22,7 @@ data/
 ## Checking and hot reload
 
 - `cargo run -p tinr_game -- --check` checks every file and exits:
-  `78 files checked, 0 mistakes`. Every mistake is printed as `file:line: what`.
+  `84 files checked, 0 mistakes`. Every mistake is printed as `file:line: what`.
 - The game checks everything at startup too, and prints the mistakes in the terminal.
 - While the game runs, saving any YAML file here reloads the data and restarts
   the room. If the new data has a mistake, it is printed and the game keeps
@@ -111,7 +111,7 @@ name: red
 components:
   Enemy: {}
   Runner: {run_speed: 130}   # merged: the rest comes from the base
-  Brain: {sight: [350, 100], attack_range: 48, wind_up: 0.25, rest: 1.1}
+  Brain: {sight: [350, 180], memory: 1.5, attack_range: 48, wind_up: 0.25, rest: 1.1, jumps: true}
   Facing: {dir: -1}          # starts looking left
   Collider: {layer: Enemy}   # merged: shape and size come from the base
   Hand: {}
@@ -124,6 +124,17 @@ children:
 The player adds `Player`, `PlayerControlled` (the keys fill its Intent), the
 `Player` collider layer, its hand, its picture and a spear. A new enemy is a new
 file in `enemies/` and a line in the level.
+
+There are three, and each thinks in its own way. What makes them different is only
+which components they have:
+
+| Prefab | Color | Besides the `Brain` | How it gets at the player |
+|--------|-------|---------------------|---------------------------|
+| `enemies/red`     | red    | nothing       | straight at it, with a jump where a single one gets it on |
+| `enemies/hunter`  | green  | `Pathfinder`  | by the quickest way over the whole level, with as many jumps as it takes (A*) |
+| `enemies/thrower` | golden | `Thrower`, `Pathfinder` | throws its sword at where the player is going to be, then has to fetch it |
+
+The other two extend `enemies/red` and change a few numbers and the picture.
 
 ## Components
 
@@ -347,7 +358,7 @@ Every field is required.
 
 It runs the way `Intent.dir.x` says. Jumping and falling fast are asked for
 from outside: for the player by the keys (`Input.jump`, and `fast_fall` held,
-only on the `PlayerControlled` entity), later for enemies by their AI.
+only on the `PlayerControlled` entity), for enemies by their `Brain`.
 
 Needs `Transform`, `Velocity`, `Intent`, `Grounded`, `Collider` and `Body` on
 the same entity.
@@ -412,12 +423,13 @@ its holder is not attacking.
 
 **Throwing.** The `throw` action (right click) plays the holder's `throw`
 animation; in its `release_frame` the weapon leaves the hand and flies at the
-mouse. How much it falls on the way is the `gravity_scale` of its own `Body`. It
-hurts the first enemy it hits and drops there. Off walls and ceilings it falls
-down, and it sticks only in the ground, so that it can be reached. The hand is
-empty until the player goes there (70 px is near enough): no attack, no throw. After 5 seconds
-in the air (it fell out of the map), or when it lands in a gap too low for the
-player to get to, it is back in the hand.
+mouse (an enemy's: see Thrower). How much it falls on the way is the `gravity_scale`
+of its own `Body`. It hurts the first one it can hit and drops there. Off walls and
+ceilings it falls down, and it sticks only in the ground, so that it can be reached.
+The hand is empty until its thrower goes there (70 px is near enough): no attack, no
+throw. Nobody else can pick it up. After 5 seconds in the air (it fell out of the
+map), or when it lands in a gap too low for the thrower to get to, it is back in the
+hand.
 
 The weapon must be a child of an entity with a `Hand` (in the holder's
 `children:`). Every tick its middle is put at `Hand.pos + center`, turned
@@ -437,21 +449,96 @@ where the picture sits around that middle. For the spear, with 2x pixels:
 ### Brain: enemy AI (game)
 
 ```yaml
-Brain: {sight: [350, 100], attack_range: 48, wind_up: 0.25, rest: 1.1}
+Brain: {sight: [350, 180], memory: 1.5, attack_range: 48, wind_up: 0.25, rest: 1.1, jumps: true}
 ```
 
-It fills the `Intent`, as the keys do for the player, so it needs what a
-character has. Every field is required.
+It fills the `Intent` and asks for jumps, as the keys do for the player, so it
+needs what a character has. Every field is required.
 
 | Field | |
 |-------|-|
 | `sight` | how far it sees the player to the sides, and up or down, in pixels. Not through walls |
-| `attack_range` | it stops and attacks when the player is this near to the side |
+| `memory` | seconds it keeps after the player when it cannot see it any more: near a ledge, the ledge itself hides who stands on it |
+| `attack_range` | it stops and attacks when the player is this near to the side, and not standing higher or lower (a Thrower: when its throw gets there) |
 | `wind_up` | seconds it stands still before the attack: the player's time to get away |
 | `rest` | seconds from the start of the attack until it does something again: the time to hit back |
+| `jumps` | `true`: jumps over gaps and goes up and down steps. `false`: never leaves the ground it stands on. One with a Pathfinder always jumps |
 
-It walks towards the player only while there is ground ahead, so it does not
-leave its ledge. For one that only stands there, leave the Brain out.
+It is always in one mode:
+
+| Mode | What it does | Until |
+|------|--------------|-------|
+| `Idle` | stands | it sees the player → `Chase` |
+| `Chase` | walks towards the player, as far as there is ground | the player is near → `WindUp`; walking does not get it there → `Jump`; it forgets the player → `Idle` |
+| `Jump` | flies to the spot it has picked | it lands → `Chase` |
+| `WindUp` | stands still for `wind_up` seconds | then it attacks → `Rest` |
+| `Rest` | stands still | `rest` seconds are over → `Chase` or `Idle` |
+| `Fetch` | only a Thrower: goes to its sword | it has it again → `Chase` or `Idle` |
+
+**Jumping** (without a Pathfinder). At an edge, in front of a step, or when the player stands higher, it
+looks down at spots ahead of it from as high as it can jump, and takes the first
+one that it can reach, has room to stand on and is not the player's head. If
+there is none it stops there, so it does not jump into pits. How high and far it
+gets comes from its `Runner`: with `run_speed` 130 and `jump_speed` 700 it is 112
+up and, on the same height, over gaps of 75. It goes down as far as it could jump
+up again. It does not plan a way with several jumps: it decides again after every
+landing.
+
+For one that only stands there, leave the Brain out.
+
+### Pathfinder: finds the way over the whole level (game)
+
+```yaml
+Pathfinder: {longest_way: 8}
+```
+
+| Field | |
+|-------|-|
+| `longest_way` | required: a way that takes longer than this many seconds is not worth it; it stays where it is |
+
+The `Brain` says where to go, the Pathfinder how to get there:
+
+1. **The graph.** Once, when the level starts, the level is turned into a graph. Its
+   nodes are spots to stand on, up to 40 px apart along everything solid. Its edges
+   are moves: walking, dropping off an edge, jumping. Each jump is tried in a small
+   simulation with the same steps as the physics, with this character's size and
+   `Runner`, and only those that get there are kept. So nothing has to be marked in
+   the level, and a slower character gets a graph with fewer jumps.
+2. **A\***. When it has somewhere to go, and again every 0.4 s, it looks for the
+   quickest way through the graph. A move costs the time it takes. The guess of what
+   is still missing is the distance to the side at full speed: never more than it
+   really takes, so the way found is the quickest one.
+3. **Following it.** It walks to where the jump begins, stops, jumps, and steers in
+   the air. If something goes wrong (somebody stood in the way), the next search
+   starts from where it is then.
+
+It stops beside the player, not on its head; where there is only room for one, it
+waits a step before that. What moves is not in the graph, and a circle counts as the
+box around it.
+
+With the hitboxes on, its way is drawn: green where it walks or drops, yellow where it
+jumps. A* itself is in the engine (`engine/src/ai/a_star.rs`) and knows nothing about
+levels or jumps.
+
+### Thrower: throws its weapon (game)
+
+```yaml
+Thrower: {}
+```
+
+No fields. Instead of striking, it throws what it holds. That needs a `throw` clip in its
+`Animator`, a weapon with a `throw_speed`, and a big `attack_range` in its `Brain`.
+
+It does not aim at where the player is, but at where it is going to be: for every tick
+from now on it asks where the player will be then (if it goes on like now; in the air it
+falls until it is on the ground) and how fast the throw would have to be to get there at
+the same time. The first one that `throw_speed` is enough for is it. So whoever keeps
+running gets hit, and whoever turns round does not. It aims a second time when the
+weapon leaves the hand, and only throws if nothing solid is in the way.
+
+It is its own sword that flies, not a copy. Until it has fetched it, its hand is empty:
+that is the time to get at it. A Pathfinder helps it get there; if it cannot, the sword
+is back after 12 seconds. When it is killed, its sword goes too.
 
 ### Health: how much it can take (game)
 
@@ -470,11 +557,12 @@ Weapons take their `damage` off it. Every character has it, from
 ### Respawns: comes back (game)
 
 ```yaml
-Respawns: {at: [50, 100]}
+Respawns: {prefab: enemies/red, at: [50, 100]}
 ```
 
 | Field | |
 |-------|-|
+| `prefab` | required: what comes in |
 | `at`  | required: where the new one comes in |
 
 On an enemy: when it is killed, a new one comes in at `at`, again and again. An
@@ -546,6 +634,16 @@ put together from the artist's pictures. The grey `*-base` and `*-accent` files
 are left out: they are the same pictures without color. There is also a second
 set of character frames (`player_*`, `enemy_*`; the hand's pixel is in a comment).
 
+### `ninjas`: made from the red ninja
+
+`ninjas.png`, `ninjas.yaml` and `animations/ninjas.yaml` are the pictures and clips of
+the red ninja in green and gold, with a throw for the golden one. They are written by a
+script too (it also needs PyYAML); another color is one more line in it:
+
+```
+python3 tinr-assets/recolor_ninjas.py
+```
+
 ## Building the map: `levels/ruins.yaml`
 
 The pieces are in `prefabs/ruins/`. They have `Transform.scale` 4, so their sizes
@@ -564,7 +662,25 @@ are in art pixels, and one of those is 4 units of the world.
 - The highest jump is 130 units: steps of 112 (28 art pixels) are comfortable. The
   widest is about 200; 160 is comfortable.
 - Let pieces of rock overlap by about 10 art pixels: their sides are ragged.
-- An enemy goes 34 above its ground: half its height, and a bit to land.
+- An enemy goes 34 above its ground: half its height, and a bit to land. Hunters do best
+  where there are many ledges, throwers where they can see far.
+
+After a change, `cargo check-map` tells whether the map can still be played. It
+puts the player on every place it can get to, tries walks and jumps from there
+with the real physics (without enemies), and prints, with the position to look
+for in the level:
+
+| | |
+|-|-|
+| `TRAP`   | there is no way back to the start from there; it also says from where one gets into it |
+| `FALLS`  | the player can fall out of the map there |
+| `CRACK`  | the player is squeezed there between two solids: close the gap, or make it wider than the player (32) |
+| `NOBODY` | there is room to stand on it, but nobody can get there |
+| `TRIPS`  | a runner is stopped where two solids of the same height meet: put a `road` over them |
+| `hard`   | only a hint: very few of the jumps it tried get there |
+
+`ok` in every line means there is nothing to do. It takes some ten seconds on
+`ruins`, and its exit code is 1 if there is something.
 
 ## Input: `input.yaml`
 
@@ -621,3 +737,19 @@ The code says what a character does (the names on the left), the prefab says
 what that looks like. It needs a Sprite. `attack` and `throw` play to their end;
 otherwise it is `jump` in the air, `run` when it wants to go somewhere, or `idle`.
 A character without an `attack` clip cannot attack.
+
+## Running
+
+| Command                                          | |
+|--------------------------------------------------|-|
+| `cargo run -p tinr_game`                         | play |
+| `cargo run -p tinr_game -- --level room`         | play another level: `levels/room.yaml` |
+| `cargo run -p tinr_game -- --check`              | check the data files and exit |
+| `cargo check-map`                                | check that the map can be played (see Building the map); `cargo check-map --level room` for another level |
+| `cargo run -p tinr_game -- --headless --frames 600` | run without a window, print a checksum |
+| `cargo run -p tinr_game -- --frames 40 --keys "a@1-30" --screenshot out.png` | hold A for frames 1–30, save frame 40 |
+| `--seed 7`                                       | a different random seed |
+| `--aim x,y`                                      | put the mouse at that point |
+
+In the game: the `toggle_hitboxes` action (0, the number row) shows or hides the colliders,
+and the ways of the enemies that have a Pathfinder.

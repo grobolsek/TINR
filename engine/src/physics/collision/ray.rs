@@ -69,6 +69,19 @@ pub fn ray(shape: &WorldShape, from: Vec2, to: Vec2) -> Option<RayHit> {
     (0.0..=1.0).contains(&at).then(|| RayHit { at, point: from + along * at, normal })
 }
 
+/// Whether a point is inside a shape; its edge counts. A ray cannot tell: one that
+/// starts inside does not enter.
+pub fn inside(shape: &WorldShape, point: Vec2) -> bool {
+    match shape {
+        WorldShape::Circle(c) => point.distance_squared(c.center) <= c.radius * c.radius,
+        WorldShape::Plane(p) => (point - p.point).dot(p.normal) <= 0.0,
+        WorldShape::Rect(r) => {
+            let from = point - r.center;
+            from.dot(r.axes[0]).abs() <= r.half_size.x && from.dot(r.axes[1]).abs() <= r.half_size.y
+        }
+    }
+}
+
 /// The first of the `solids` that never move (static, no sensor) on the line.
 pub fn first_solid<'a>(
     solids: impl Iterator<Item = (&'a Collider, &'a Body, &'a GlobalTransform)>,

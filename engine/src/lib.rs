@@ -3,6 +3,7 @@
 /// The engine's name, used by the game's window title.
 pub const NAME: &str = "FRI the ninja";
 
+pub mod ai;
 pub mod assets;
 pub mod data;
 pub mod events;

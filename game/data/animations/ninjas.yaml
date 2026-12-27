@@ -1,0 +1,86 @@
+# Written by tinr-assets/recolor_ninjas.py: run it again instead of editing this file.
+atlas: ninjas
+animations:
+  green_idle:
+    loop: true
+    weapon_hand: hand_front
+    frames:
+      - {x: 0, y: 0, w: 32, h: 32, duration_ms: 180, hand_back: [16.8, 15.3], hand_front: [20.5, 15.8]}
+      - {x: 32, y: 0, w: 32, h: 32, duration_ms: 180, hand_back: [16.8, 15.3], hand_front: [20.5, 15.8]}
+      - {x: 64, y: 0, w: 32, h: 32, duration_ms: 180, hand_back: [16.8, 16.3], hand_front: [20.5, 16.8]}
+      - {x: 96, y: 0, w: 32, h: 32, duration_ms: 180, hand_back: [16.8, 16.3], hand_front: [20.5, 16.8]}
+  green_run:
+    loop: true
+    weapon_hand: hand_front
+    frames:
+      - {x: 0, y: 32, w: 32, h: 32, duration_ms: 80, hand_back: [15.1, 15.3], hand_front: [16.4, 16.8]}
+      - {x: 32, y: 32, w: 32, h: 32, duration_ms: 80, hand_back: [13.3, 15.1], hand_front: [18.2, 15.8]}
+      - {x: 64, y: 32, w: 32, h: 32, duration_ms: 80, hand_back: [9.7, 14.8], hand_front: [21.8, 14.1]}
+      - {x: 96, y: 32, w: 32, h: 32, duration_ms: 80, hand_back: [7.9, 16.8], hand_front: [23.6, 15.3]}
+      - {x: 128, y: 32, w: 32, h: 32, duration_ms: 80, hand_back: [9.7, 15.8], hand_front: [21.8, 15.0]}
+      - {x: 160, y: 32, w: 32, h: 32, duration_ms: 80, hand_back: [13.3, 14.1], hand_front: [18.2, 14.8]}
+  green_jump:
+    loop: false
+    weapon_hand: hand_front
+    frames:
+      - {x: 0, y: 64, w: 32, h: 32, duration_ms: 60, hand_back: [8.0, 19.3], hand_front: [16.0, 20.3]}
+      - {x: 32, y: 64, w: 32, h: 32, duration_ms: 80, hand_back: [15.0, 5.3], hand_front: [22.0, 5.3]}
+      - {x: 64, y: 64, w: 32, h: 32, duration_ms: 100, hand_back: [12.0, 7.3], hand_front: [23.0, 8.3]}
+      - {x: 96, y: 64, w: 32, h: 32, duration_ms: 140, hand_back: [6.0, 13.3], hand_front: [24.0, 12.3]}
+      - {x: 128, y: 64, w: 32, h: 32, duration_ms: 100, hand_back: [7.0, 7.3], hand_front: [23.0, 6.3]}
+  green_attack:
+    loop: false
+    weapon_hand: hand_front
+    hit_frames: [2, 3]
+    frames:
+      - {x: 0, y: 96, w: 32, h: 32, duration_ms: 70, hand_back: [12.0, 17.3], hand_front: [14.0, 17.3], weapon_angle: 165}
+      - {x: 32, y: 96, w: 32, h: 32, duration_ms: 90, hand_back: [9.0, 16.3], hand_front: [11.0, 16.3], weapon_angle: 175}
+      - {x: 64, y: 96, w: 32, h: 32, duration_ms: 60, hand_back: [19.7, 12.5], hand_front: [25.0, 12.3], weapon_angle: 0}
+      - {x: 96, y: 96, w: 32, h: 32, duration_ms: 80, hand_back: [20.7, 9.2], hand_front: [25.8, 6.7], weapon_angle: -55}
+      - {x: 128, y: 96, w: 32, h: 32, duration_ms: 120, hand_back: [19.0, 15.3], hand_front: [21.0, 14.3], weapon_angle: -30}
+  gold_idle:
+    loop: true
+    weapon_hand: hand_front
+    frames:
+      - {x: 0, y: 128, w: 32, h: 32, duration_ms: 180, hand_back: [16.8, 15.3], hand_front: [20.5, 15.8]}
+      - {x: 32, y: 128, w: 32, h: 32, duration_ms: 180, hand_back: [16.8, 15.3], hand_front: [20.5, 15.8]}
+      - {x: 64, y: 128, w: 32, h: 32, duration_ms: 180, hand_back: [16.8, 16.3], hand_front: [20.5, 16.8]}
+      - {x: 96, y: 128, w: 32, h: 32, duration_ms: 180, hand_back: [16.8, 16.3], hand_front: [20.5, 16.8]}
+  gold_run:
+    loop: true
+    weapon_hand: hand_front
+    frames:
+      - {x: 0, y: 160, w: 32, h: 32, duration_ms: 80, hand_back: [15.1, 15.3], hand_front: [16.4, 16.8]}
+      - {x: 32, y: 160, w: 32, h: 32, duration_ms: 80, hand_back: [13.3, 15.1], hand_front: [18.2, 15.8]}
+      - {x: 64, y: 160, w: 32, h: 32, duration_ms: 80, hand_back: [9.7, 14.8], hand_front: [21.8, 14.1]}
+      - {x: 96, y: 160, w: 32, h: 32, duration_ms: 80, hand_back: [7.9, 16.8], hand_front: [23.6, 15.3]}
+      - {x: 128, y: 160, w: 32, h: 32, duration_ms: 80, hand_back: [9.7, 15.8], hand_front: [21.8, 15.0]}
+      - {x: 160, y: 160, w: 32, h: 32, duration_ms: 80, hand_back: [13.3, 14.1], hand_front: [18.2, 14.8]}
+  gold_jump:
+    loop: false
+    weapon_hand: hand_front
+    frames:
+      - {x: 0, y: 192, w: 32, h: 32, duration_ms: 60, hand_back: [8.0, 19.3], hand_front: [16.0, 20.3]}
+      - {x: 32, y: 192, w: 32, h: 32, duration_ms: 80, hand_back: [15.0, 5.3], hand_front: [22.0, 5.3]}
+      - {x: 64, y: 192, w: 32, h: 32, duration_ms: 100, hand_back: [12.0, 7.3], hand_front: [23.0, 8.3]}
+      - {x: 96, y: 192, w: 32, h: 32, duration_ms: 140, hand_back: [6.0, 13.3], hand_front: [24.0, 12.3]}
+      - {x: 128, y: 192, w: 32, h: 32, duration_ms: 100, hand_back: [7.0, 7.3], hand_front: [23.0, 6.3]}
+  gold_attack:
+    loop: false
+    weapon_hand: hand_front
+    hit_frames: [2, 3]
+    frames:
+      - {x: 0, y: 224, w: 32, h: 32, duration_ms: 70, hand_back: [12.0, 17.3], hand_front: [14.0, 17.3], weapon_angle: 165}
+      - {x: 32, y: 224, w: 32, h: 32, duration_ms: 90, hand_back: [9.0, 16.3], hand_front: [11.0, 16.3], weapon_angle: 175}
+      - {x: 64, y: 224, w: 32, h: 32, duration_ms: 60, hand_back: [19.7, 12.5], hand_front: [25.0, 12.3], weapon_angle: 0}
+      - {x: 96, y: 224, w: 32, h: 32, duration_ms: 80, hand_back: [20.7, 9.2], hand_front: [25.8, 6.7], weapon_angle: -55}
+      - {x: 128, y: 224, w: 32, h: 32, duration_ms: 120, hand_back: [19.0, 15.3], hand_front: [21.0, 14.3], weapon_angle: -30}
+  gold_throw:
+    loop: false
+    weapon_hand: hand_front
+    release_frame: 1
+    frames:
+      - {x: 0, y: 256, w: 32, h: 32, duration_ms: 110, hand_back: [9.0, 16.3], hand_front: [11.0, 16.3], weapon_angle: -150}
+      - {x: 32, y: 256, w: 32, h: 32, duration_ms: 60, hand_back: [20.7, 9.2], hand_front: [25.8, 6.7], weapon_angle: -60}
+      - {x: 64, y: 256, w: 32, h: 32, duration_ms: 110, hand_back: [19.7, 12.5], hand_front: [25.0, 12.3]}
+      - {x: 96, y: 256, w: 32, h: 32, duration_ms: 160, hand_back: [19.0, 15.3], hand_front: [21.0, 14.3]}

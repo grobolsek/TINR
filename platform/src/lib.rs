@@ -9,7 +9,7 @@ use tinr_engine::bevy_ecs::prelude::*;
 use tinr_engine::bevy_ecs::resource::IsResource;
 use tinr_engine::graphics::atlas::{Atlases, Region};
 use tinr_engine::graphics::camera::{Parallax, View};
-use tinr_engine::graphics::debug::DebugDraw;
+use tinr_engine::graphics::debug::{DebugDraw, DebugLines};
 use tinr_engine::graphics::hud::Hud;
 use tinr_engine::graphics::sprite::{Shape, Sprite, slice_axis};
 use tinr_engine::input::actions::InputBindings;
@@ -354,9 +354,11 @@ fn toggle_debug(raw: Res<RawInput>, bindings: Res<InputBindings>, mut debug: Res
 /// Collider outlines on top of the sprites, interpolated the same way, so they
 /// line up with what is drawn. Green: bodies; cyan: no Body (reports only);
 /// yellow: sensors. A plane is a long line with a short tick along its normal.
-/// Also the world position under the mouse: what to write as `at` in a level.
+/// Also the game's DebugLines, and the world position under the mouse: what to
+/// write as `at` in a level.
 fn draw_hitboxes(
     debug: Res<DebugDraw>,
+    lines: Res<DebugLines>,
     time: Res<Time>,
     view: Res<View>,
     colliders: Query<(&GlobalTransform, &PrevGlobal, &Collider, Option<&Body>)>,
@@ -368,6 +370,10 @@ fn draw_hitboxes(
     let mouse = Vec2::from(mouse_position());
     let Vec2 { x, y } = mouse - center;
     draw_text(format!("{x:.0}, {y:.0}"), mouse.x + 16.0, mouse.y, 24.0, WHITE);
+    for line in &lines.0 {
+        let (a, b, [red, green, blue]) = (line.from + center, line.to + center, line.color);
+        draw_line(a.x, a.y, b.x, b.y, 3.0, Color::from_rgba(red, green, blue, 255));
+    }
 
     let alpha = time.alpha as f32;
     for (global, prev, collider, body) in &colliders {

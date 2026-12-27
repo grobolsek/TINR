@@ -1,8 +1,11 @@
 use tinr_engine::prelude::*;
-use tinr_game::{GamePlugin, StartLevel};
+use tinr_game::{GamePlugin, StartLevel, map_check};
 use tinr_platform::{Config, run};
 
 fn main() {
+    if std::env::args().any(|a| a == "--check-map") {
+        std::process::exit(map_check::run(&level_name()));
+    }
     let config = Config { title: tinr_engine::NAME.to_string(), ..Default::default() };
     run(config, |app| {
         app.add_plugin(DefaultPlugins).add_plugin(GamePlugin);

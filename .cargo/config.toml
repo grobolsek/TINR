@@ -1,0 +1,3 @@
+# `cargo check-map`: can the map be played? Another level: `cargo check-map --level room`.
+[alias]
+check-map = "run --release -p tinr_game -- --check-map"

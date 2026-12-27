@@ -8,4 +8,4 @@ spawns:
   - {prefab: world/platform, at: [-60, 40]}
   - {prefab: player, at: [-250, 100]}
   # Killed, a new one comes in at the same place.
-  - {prefab: enemies/red, at: [50, 100], components: {Respawns: {at: [50, 100]}}}
+  - {prefab: enemies/red, at: [50, 100], components: {Respawns: {prefab: enemies/red, at: [50, 100]}}}

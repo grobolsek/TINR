@@ -13,9 +13,12 @@ use tinr_engine::graphics::animation::animate;
 use tinr_engine::prelude::*;
 use tinr_engine::scene::transform::integrate;
 
+pub mod aiming;
 pub mod animation;
 pub mod combat;
 pub mod enemy_ai;
+pub mod map_check;
+pub mod pathfinding;
 pub mod throwing;
 
 /// Pull down, in pixels per second².
@@ -39,11 +42,14 @@ impl Plugin for GamePlugin {
         app.register_component::<Enemy>("Enemy");
         app.register_component::<Health>("Health");
         app.register_component::<enemy_ai::Brain>("Brain");
+        app.register_component::<pathfinding::Pathfinder>("Pathfinder");
+        app.register_component::<throwing::Thrower>("Thrower");
         app.register_component::<Respawns>("Respawns");
         app.world.init_resource::<Score>();
         app.world.init_resource::<StartLevel>();
+        app.world.init_resource::<pathfinding::WayMaps>();
         app.add_systems(phase::Startup, start_room);
-        app.add_systems(phase::Update, show_score);
+        app.add_systems(phase::Update, (show_score, pathfinding::show_ways));
         app.add_systems(phase::Simulate, throwing::turn_thrown.after(integrate));
         app.add_systems(phase::Gameplay, (combat::weapon_hits, throwing::thrown_hits).chain());
         // After player_intent: the Intent is this tick's, and a jump pressed this
@@ -52,7 +58,11 @@ impl Plugin for GamePlugin {
             phase::Decide,
             (
                 drag,
-                enemy_ai::think.before(move_runner).before(turn_to_intent).before(animation::choose_clip),
+                (enemy_ai::think, pathfinding::follow_ways)
+                    .chain()
+                    .before(move_runner)
+                    .before(turn_to_intent)
+                    .before(animation::choose_clip),
                 player_fast_fall.after(player_intent),
                 move_runner.after(player_fast_fall),
                 turn_to_intent.after(player_intent),
@@ -118,6 +128,7 @@ fn restart_room(world: &mut World, _: &mut GameEvent) {
         world.despawn(e); // children too
     }
     world.resource_mut::<Score>().points = 0; // a new room, a new score
+    world.resource_mut::<pathfinding::WayMaps>().clear(); // the ground may be another
     start_room(world);
 }
 
@@ -355,11 +366,12 @@ fn drag(
     }
 }
 
-/// On an enemy: when it is killed, a new one comes in at `at`, which comes back
+/// On an enemy: when it is killed, a new `prefab` comes in at `at`, which comes back
 /// in the same way. An enemy without it stays dead.
 #[derive(Component, Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Respawns {
+    pub prefab: String,
     pub at: Vec2,
 }
 
@@ -367,7 +379,7 @@ pub struct Respawns {
 fn spawn_next(world: &mut World, ev: &mut GameEvent) {
     let Some(killed) = ev.target else { return };
     let Some(respawns) = world.get::<Respawns>(killed).cloned() else { return };
-    match spawn_prefab(world, "enemies/red", Some(respawns.at)) {
+    match spawn_prefab(world, &respawns.prefab, Some(respawns.at)) {
         Ok(e) => {
             world.entity_mut(e).insert((FromLevel, respawns));
         }

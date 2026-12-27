@@ -1,0 +1,12 @@
+# The golden one. It throws its sword at where the player is going to be (Thrower).
+# After that its hand is empty until it has fetched the sword: the time to get at it.
+extends: enemies/red
+name: thrower
+components:
+  Thrower: {}
+  Pathfinder: {longest_way: 8}   # to get to its sword, wherever it has landed
+  Runner: {run_speed: 150}
+  # attack_range is how far it throws; a strong throw needs a long wind_up.
+  Brain: {sight: [480, 260], memory: 3, attack_range: 420, wind_up: 0.45, rest: 0.6}
+  Animator: {clips: {idle: gold_idle, run: gold_run, jump: gold_jump, attack: gold_attack, throw: gold_throw}}
+  Sprite: {atlas: ninjas, region: gold_idle_0}

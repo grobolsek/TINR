@@ -76,6 +76,15 @@ impl Collider {
         Self::new(ColliderShape::Plane { normal: normal.normalize_or(Vec2::NEG_Y) })
     }
 
+    /// Half its width and height at this scale, not turned. (0, 0) for a plane.
+    pub fn half_size(&self, scale: f32) -> Vec2 {
+        match self.shape {
+            ColliderShape::Circle { radius } => Vec2::splat(radius * scale),
+            ColliderShape::Rect { half_size } => half_size * scale,
+            ColliderShape::Plane { .. } => Vec2::ZERO,
+        }
+    }
+
     /// Layer "Default", touches everything, not a sensor.
     fn new(shape: ColliderShape) -> Self {
         Self { shape, layer: "Default".into(), mask: vec!["*".into()], sensor: false }

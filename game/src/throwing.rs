@@ -58,8 +58,8 @@ pub fn start_throw(world: &mut World, ev: &mut GameEvent) {
     }
 }
 
-/// `thrower` plays its throw, if it holds something that can be thrown. The weapon
-/// leaves the hand in the animation's release_frame.
+/// `thrower` plays its throw, if it holds something that can be thrown and there is a
+/// throw that gets there. The weapon leaves the hand in the animation's release_frame.
 pub fn throw(world: &mut World, thrower: Entity) {
     let Some(weapon) = held_weapon(world, thrower) else { return };
     if world.get::<Weapon>(weapon).is_none_or(|w| w.throw_speed <= 0.0) {
@@ -70,24 +70,23 @@ pub fn throw(world: &mut World, thrower: Entity) {
     if is_busy(animations, animator) || !animator.clips.contains_key("throw") {
         return;
     }
+    let Some(velocity) = throw_velocity(world, thrower, weapon) else { return };
     if let Some(mut animator) = world.get_mut::<Animator>(thrower) {
         animator.restart("throw");
     }
-    let velocity = throw_velocity(world, thrower, weapon);
     if let Some(mut facing) = world.get_mut::<Facing>(thrower) {
         facing.dir = velocity.x.signum();
     }
 }
 
-/// How fast and which way the weapon leaves the hand.
-fn throw_velocity(world: &mut World, thrower: Entity, weapon: Entity) -> Vec2 {
-    let strength = world.get::<Weapon>(weapon).map_or(0.0, |w| w.throw_speed);
-    let at_the_player = world
-        .get::<Thrower>(thrower)
-        .is_some()
-        .then(|| throw_at_player(world, thrower, weapon))
-        .flatten();
-    at_the_player.map_or(aim_direction(world, thrower) * strength, |throw| throw.velocity)
+/// How fast and which way the weapon leaves the hand. None for an enemy that cannot
+/// get the player with any throw: only the player has a mouse to aim with instead.
+fn throw_velocity(world: &mut World, thrower: Entity, weapon: Entity) -> Option<Vec2> {
+    if world.get::<Thrower>(thrower).is_some() {
+        return throw_at_player(world, thrower, weapon).map(|throw| throw.velocity);
+    }
+    let strength = world.get::<Weapon>(weapon)?.throw_speed;
+    Some(aim_direction(world, thrower) * strength)
 }
 
 /// The throw that meets the player if it goes on like now; None without a player, or
@@ -122,7 +121,8 @@ fn aim_direction(world: &World, e: Entity) -> Vec2 {
     (aim - at).normalize_or(Vec2::X)
 }
 
-/// System (Decide, last): whoever is at the release_frame of a throw lets go.
+/// System (Decide, last): whoever is at the release_frame of a throw lets go. If the
+/// player got away since the throw began, an enemy stops it and keeps its weapon.
 pub fn release(world: &mut World) {
     let mut throwers = world.query::<(Entity, &Animator)>();
     let ready: Vec<Entity> = {
@@ -134,15 +134,17 @@ pub fn release(world: &mut World) {
         throwers.iter(world).filter(|(_, a)| lets_go(a)).map(|(e, _)| e).collect()
     };
     for thrower in ready {
-        if let Some(weapon) = held_weapon(world, thrower) {
-            launch(world, thrower, weapon);
+        let Some(weapon) = held_weapon(world, thrower) else { continue };
+        if let Some(velocity) = throw_velocity(world, thrower, weapon) {
+            launch(world, thrower, weapon, velocity);
+        } else if let Some(mut animator) = world.get_mut::<Animator>(thrower) {
+            animator.play("idle"); // or it would let go in a later frame of the throw
         }
     }
 }
 
 /// The weapon is no longer the thrower's child, and flies.
-fn launch(world: &mut World, thrower: Entity, weapon: Entity) {
-    let velocity = throw_velocity(world, thrower, weapon);
+fn launch(world: &mut World, thrower: Entity, weapon: Entity, velocity: Vec2) {
     let Some(from) = world.get::<GlobalTransform>(thrower).copied() else { return };
     let held_scale = world.get::<Transform>(weapon).map_or(1.0, |t| t.scale);
     if let Some(mut sprite) = world.get_mut::<Sprite>(weapon) {

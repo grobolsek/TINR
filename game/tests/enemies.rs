@@ -220,6 +220,34 @@ fn a_thrower_does_not_throw_if_something_is_in_the_way() {
 }
 
 #[test]
+fn a_thrower_does_not_throw_at_a_player_that_got_out_of_range() {
+    // Near enough when the wind-up begins, too far away when it ends.
+    let mut app = arena();
+    let player = put(&mut app, "player", 40.0, 0.0);
+    let thrower = put(&mut app, "enemies/thrower", -360.0, 0.0);
+    assert!(until(&mut app, &["d"], 10, |app| mode(app, thrower) == Mode::WindUp));
+    let thrown = |app: &App| held_weapon(&app.world, thrower).is_none();
+    assert!(!until(&mut app, &["d"], 50, thrown), "the player is at {}", at(&app, player));
+
+    // It goes after the player instead, and the throw it makes then hits.
+    assert!(until(&mut app, &["d"], 400, thrown), "it is at {}", at(&app, thrower));
+    assert!(until(&mut app, &["d"], 90, |app| hp(app, player) < 3.0));
+}
+
+#[test]
+fn a_thrower_stops_its_throw_if_the_player_is_gone() {
+    let mut app = arena();
+    let player = put(&mut app, "player", -300.0, 0.0);
+    let thrower = put(&mut app, "enemies/thrower", 0.0, 0.0);
+    let throws = |app: &App| app.world.get::<Animator>(thrower).unwrap().playing == "throw";
+    assert!(until(&mut app, &[], 60, throws));
+    app.world.despawn(player); // the sword is still in its hand
+    let thrown = |app: &App| held_weapon(&app.world, thrower).is_none();
+    assert!(!until(&mut app, &[], 60, thrown));
+    assert!(!throws(&app));
+}
+
+#[test]
 fn the_sword_of_a_dead_thrower_is_gone() {
     let mut app = arena();
     put(&mut app, "player", -300.0, 0.0);

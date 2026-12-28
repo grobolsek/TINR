@@ -14,12 +14,11 @@ use tinr_engine::bevy_ecs::query::QueryData;
 use tinr_engine::graphics::debug::{DebugLine, DebugLines};
 use tinr_engine::physics::collision::broad_phase::Aabb;
 use tinr_engine::physics::collision::collider::WorldShape;
+use tinr_engine::physics::collision::sat::SLOP;
 use tinr_engine::prelude::*;
 
 use crate::{GRAVITY, MAX_FALL, Runner, move_towards};
 
-/// The length of a tick: the simulation has to take the same steps as the game.
-const DT: f32 = 1.0 / 60.0;
 /// Spots on the same ground are at most this far apart, in pixels.
 const SPACING: f32 = 40.0;
 /// How deep it drops at most, in pixels.
@@ -28,6 +27,8 @@ const DROP: f32 = 800.0;
 const SAME_HEIGHT: f32 = 6.0;
 /// So far to the side of its spot can a jump begin, in pixels.
 const TAKE_OFF: f32 = 4.0;
+/// A move that takes longer than this is none, in seconds.
+const LONGEST_MOVE: f32 = 2.5;
 /// A new way is looked for this often, in seconds: the goal moves.
 const PLAN_EVERY: f32 = 0.4;
 
@@ -41,6 +42,9 @@ struct Mover {
     ground_accel: f32,
     air_accel: f32,
     jump_speed: f32,
+    /// The length of a tick, in seconds: the simulation has to take the same steps as
+    /// the game, and how long those are is up to the platform's Config.
+    dt: f32,
 }
 
 /// An edge of the graph: a way to get to another spot.
@@ -102,7 +106,7 @@ impl WayMap {
                     let (middle, wide) = ((*a + b) / 2.0, (b.x - a.x).abs() / 2.0);
                     let body = half + Vec2::new(wide - 0.5, -0.5);
                     if to.abs_diff(from) == 1 && !near.iter().any(|w| overlap(w, middle, body)) {
-                        let ticks = (2.0 * wide / (mover.run_speed * DT)).ceil() as u32;
+                        let ticks = (2.0 * wide / (mover.run_speed * mover.dt)).ceil() as u32;
                         moves[from].push(Move { to, jump: false, ticks });
                     }
                     continue;
@@ -171,12 +175,12 @@ impl WayMap {
         let mut nodes = a_star(
             start,
             goal,
-            (longest / DT) as u32,
+            (longest / self.mover.dt) as u32,
             |spot| self.moves[spot].iter().map(|m| (m.to, m.ticks)).collect(),
             // At least the time to get that far to the side at full speed.
             |spot| {
                 let far = (self.spots[spot].x - self.spots[goal].x).abs();
-                (far / (self.mover.run_speed * DT)) as u32
+                (far / (self.mover.run_speed * self.mover.dt)) as u32
             },
         )
         .unwrap_or_default();
@@ -231,28 +235,27 @@ impl Mover {
     /// the game: move_runner, gravity, moving, being pushed out of what is solid. The
     /// number of ticks it takes, or None if it does not end there.
     fn try_move(&self, near: &[Aabb], from: Vec2, to: Vec2, jump: bool) -> Option<u32> {
+        let dt = self.dt;
         let (mut at, mut v, mut on_ground) = (from, Vec2::ZERO, true);
-        for tick in 0..150 {
+        for tick in 0..(LONGEST_MOVE / dt).round() as u32 {
             let accel = if on_ground { self.ground_accel } else { self.air_accel };
-            v.x = move_towards(v.x, steer(to.x - at.x, self.half.x) * self.run_speed, accel * DT);
+            v.x = move_towards(v.x, steer(to.x - at.x, self.half.x) * self.run_speed, accel * dt);
             if jump && tick == 0 {
                 v.y = -self.jump_speed;
             }
-            v.y = (v.y + GRAVITY * DT).min(MAX_FALL);
-            at += v * DT;
+            v.y = (v.y + GRAVITY * dt).min(MAX_FALL);
+            at += v * dt;
 
             on_ground = false;
+            let moved_to = at; // everything it touches there counts, then it is pushed
             for b in near {
-                let Some(out) = push_out(b, at, self.half) else { continue };
-                at += out;
-                if out.y != 0.0 {
-                    v.y = 0.0;
-                    on_ground |= out.y < 0.0;
-                } else {
-                    v.x = 0.0;
-                }
+                let Some((out, depth)) = touch(b, moved_to, self.half) else { continue };
+                at += out * depth.max(0.0);
+                v -= out * v.dot(out).min(0.0); // only the speed into the box is lost
+                on_ground |= out.y < 0.0;
             }
-            if on_ground && (at.x - to.x).abs() < 3.0 && (at.y - to.y).abs() < 2.0 {
+            // Not on the way up: a jump that brushes a corner goes on.
+            if on_ground && v.y >= 0.0 && (at.x - to.x).abs() < 3.0 && (at.y - to.y).abs() < 2.0 {
                 return Some(tick + 1);
             }
             if at.y > from.y.max(to.y) + 8.0 {
@@ -273,19 +276,20 @@ fn overlap(b: &Aabb, at: Vec2, half: Vec2) -> bool {
     (at + half).cmpgt(b.min).all() && (at - half).cmplt(b.max).all()
 }
 
-/// The shortest way out of a box for a body with its middle at `at`; None if it is
-/// not in it.
-fn push_out(b: &Aabb, at: Vec2, half: Vec2) -> Option<Vec2> {
-    if !overlap(b, at, half) {
-        return None;
+/// How a body with its middle at `at` touches a box, as the collisions of the game see
+/// it: the shortest direction out of the box, and how deep it is in it. None if it does
+/// not touch it.
+fn touch(b: &Aabb, at: Vec2, half: Vec2) -> Option<(Vec2, f32)> {
+    if !overlap(b, at, half + SLOP) {
+        return None; // nearly always
     }
-    let (left, right) = (at.x + half.x - b.min.x, b.max.x - at.x + half.x);
-    let (up, down) = (at.y + half.y - b.min.y, b.max.y - at.y + half.y);
-    Some(if left.min(right) < up.min(down) {
-        Vec2::new(if left < right { -left } else { right }, 0.0)
-    } else {
-        Vec2::new(0.0, if up < down { -up } else { down })
-    })
+    let ways_out = [
+        (Vec2::NEG_X, at.x + half.x - b.min.x),
+        (Vec2::X, b.max.x - at.x + half.x),
+        (Vec2::NEG_Y, at.y + half.y - b.min.y),
+        (Vec2::Y, b.max.y - at.y + half.y),
+    ];
+    ways_out.into_iter().min_by(|a, b| a.1.total_cmp(&b.1))
 }
 
 /// Everything solid that never moves, as boxes.
@@ -406,6 +410,7 @@ pub fn follow_ways(
             ground_accel: runner.ground_accel,
             air_accel: runner.air_accel,
             jump_speed: runner.jump_speed,
+            dt: time.fixed_dt as f32,
         };
         // Also without a goal, so that the graph is there before the first chase.
         let map = maps.for_mover(mover, || boxes(solids.iter()));

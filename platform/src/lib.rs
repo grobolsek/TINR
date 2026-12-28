@@ -48,7 +48,7 @@ pub fn run(config: Config, setup: impl FnOnce(&mut App) + 'static) {
         return check(setup);
     }
     if args.headless {
-        return run_headless(&args, setup);
+        return run_headless(&args, fixed_hz, setup);
     }
     let conf = Conf {
         window_title: title.to_string(),
@@ -116,9 +116,10 @@ fn key_name(key: &KeyCode) -> String {
     format!("{key:?}").to_lowercase()
 }
 
-/// The same frames, without a window: for tests, CI and checking determinism.
-fn run_headless(args: &Args, setup: impl FnOnce(&mut App)) {
-    let mut app = App::with_seed(60, args.seed);
+/// The same frames, without a window: for tests, CI and checking determinism. A frame
+/// is 1/60 s here too; how many ticks that is depends on `fixed_hz`.
+fn run_headless(args: &Args, fixed_hz: u32, setup: impl FnOnce(&mut App)) {
+    let mut app = App::with_seed(fixed_hz, args.seed);
     app.world.resource_mut::<Log>().echo = true;
     setup(&mut app);
     report_data_errors(&mut app.world);

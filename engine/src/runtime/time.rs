@@ -8,7 +8,7 @@ pub struct Time {
     pub tick: u64,
     /// Simulated seconds = tick * fixed_dt. Computed, never summed, so it does not drift.
     pub now: f64,
-    /// Seconds per fixed tick (1/60).
+    /// Seconds per fixed tick: 1 / fixed_hz.
     pub fixed_dt: f64,
     /// Step of the current tick (equals fixed_dt during a tick).
     pub dt: f64,

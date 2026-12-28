@@ -100,7 +100,8 @@ fn throw_at_player(world: &mut World, thrower: Entity, weapon: Entity) -> Option
     let from = world.get::<GlobalTransform>(thrower)?.pos;
     let strength = world.get::<Weapon>(weapon)?.throw_speed;
     let pull = GRAVITY * world.get::<Body>(weapon).map_or(0.0, |b| b.gravity_scale);
-    Throw::at(&target, from, strength, pull)
+    let dt = world.resource::<Time>().fixed_dt as f32;
+    Throw::at(&target, from, strength, pull, dt)
 }
 
 /// A player to throw at. `look` gives the first solid point on a line: the ground

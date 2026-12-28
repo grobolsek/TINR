@@ -192,7 +192,7 @@ pub fn think(
             // A throw: if there is one that gets there, with nothing in its way.
             Some((weapon, body, _)) => {
                 let target = target(player, velocity, |a, b| eyes.look(a, b).map(|hit| hit.point));
-                Throw::at(&target, at, weapon.throw_speed, GRAVITY * body.gravity_scale)
+                Throw::at(&target, at, weapon.throw_speed, GRAVITY * body.gravity_scale, dt)
                     .is_some_and(|throw| eyes.are_free(&throw.path()))
             }
             // A strike does not reach a player who stands on something higher or lower;

@@ -15,7 +15,12 @@ const FLOOR: f32 = -2032.0;
 /// The test room without its characters, and far above it a long floor, from
 /// x = -1000 to 1000.
 fn arena() -> App {
-    let mut app = App::new(60);
+    arena_at(60)
+}
+
+/// The same with another number of ticks per second. A frame stays 1/60 s.
+fn arena_at(hz: u32) -> App {
+    let mut app = App::new(hz);
     app.add_plugin(DefaultPlugins).add_plugin(GamePlugin);
     app.frame(1.0 / 60.0);
     let mut q = app.world.query_filtered::<Entity, Or<(With<Player>, With<Enemy>)>>();
@@ -130,16 +135,23 @@ fn a_hunter_waits_where_there_is_only_room_for_the_player() {
     assert!((place.y - at(&app, player).y).abs() < 2.0, "and did not fall in the gap: {place}");
 }
 
-/// The graph is made from imagined jumps. This makes every one of them for real.
+/// The graph is made from imagined jumps. This makes every one of them for real, also
+/// with longer and shorter ticks than usual.
 #[test]
 fn every_move_in_the_graph_works_in_the_game() {
-    let mut app = arena();
+    for hz in [30, 45, 60, 90, 144] {
+        every_move_works(hz);
+    }
+}
+
+fn every_move_works(hz: u32) {
+    let mut app = arena_at(hz);
     ledges(&mut app);
     solid(&mut app, [-200.0, -180.0], 60.0, 60.0); // a step to get over...
     solid(&mut app, [-160.0, -60.0], 110.0, 20.0); // ...and something to hit the head on
     let hunter = put(&mut app, "enemies/hunter", 0.0, 0.0);
     app.world.entity_mut(hunter).remove::<Brain>(); // only its legs
-    app.frame(1.0 / 60.0);
+    app.frame(1.0 / 30.0); // at least one tick
     let map = app.world.resource::<WayMaps>().all()[0].clone();
 
     let mut tried = 0;
@@ -149,12 +161,16 @@ fn every_move_in_the_graph_works_in_the_game() {
             let to = map.spots[m.to];
             app.world.get_mut::<Transform>(hunter).unwrap().pos = *from;
             app.world.get_mut::<Velocity>(hunter).unwrap().v = Vec2::ZERO;
+            app.world.get_mut::<Intent>(hunter).unwrap().dir = Vec2::ZERO;
+            app.world.get_mut::<Pathfinder>(hunter).unwrap().goal = None;
+            app.frame(1.0 / 30.0); // now everybody knows that it is here
             let mut finder = app.world.get_mut::<Pathfinder>(hunter).unwrap();
             finder.goal = Some(to);
             finder.way = vec![Step { from: *from, to, jump: m.jump }];
             finder.plan_in = 100.0; // this step and no other
             let there = |app: &App| at(app, hunter).distance(to) < 7.0;
-            assert!(until(&mut app, &[], m.ticks + 20, there), "from {from} to {to}: {m:?}");
+            let frames = m.ticks * 60 / hz + 20;
+            assert!(until(&mut app, &[], frames, there), "{hz} Hz, from {from} to {to}: {m:?}");
             tried += 1;
         }
     }
@@ -171,13 +187,15 @@ fn sword(app: &mut App) -> Option<(Entity, Thrown)> {
 
 #[test]
 fn a_thrower_hits_a_player_that_keeps_running() {
-    for (keys, x) in [(["d"], -300.0), (["a"], -100.0)] {
-        // Towards it, and away from it.
-        let mut app = arena();
-        let player = put(&mut app, "player", x, 0.0);
-        put(&mut app, "enemies/thrower", 50.0, 0.0);
-        let hit = until(&mut app, &keys, 150, |app| hp(app, player) < 3.0);
-        assert!(hit, "running {keys:?}, the player got to {}", at(&app, player));
+    for hz in [30, 60, 144] {
+        for (keys, x) in [(["d"], -300.0), (["a"], -100.0)] {
+            // Towards it, and away from it.
+            let mut app = arena_at(hz);
+            let player = put(&mut app, "player", x, 0.0);
+            put(&mut app, "enemies/thrower", 50.0, 0.0);
+            let hit = until(&mut app, &keys, 150, |app| hp(app, player) < 3.0);
+            assert!(hit, "{hz} Hz, running {keys:?}, the player got to {}", at(&app, player));
+        }
     }
 }
 

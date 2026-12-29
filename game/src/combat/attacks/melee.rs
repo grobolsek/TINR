@@ -1,28 +1,37 @@
-//! Who hurts whom: attacks, what blocks them, and what damage does.
+//! Striking with what is in the hand: a thrust of the spear, a cut of the sword.
 
 use tinr_engine::physics::collision::collide::Contacts;
-use tinr_engine::physics::collision::ray::first_solid;
 use tinr_engine::prelude::*;
 
-use crate::animation::is_busy;
-use crate::{Health, Weapon};
+use crate::characters::animation::is_busy;
+use crate::characters::facing::Facing;
+use crate::combat::health::{Health, damage};
+use crate::combat::targeting::{aim_direction, wall_between};
+use crate::combat::weapon::{Weapon, held_weapon};
 
-/// Handler for "Input.attack".
+/// Handler for "Input.attack": attacks towards the mouse. Only the player gets here; an
+/// enemy looks at the player already.
 pub fn start_attack(world: &mut World, ev: &mut GameEvent) {
     if let Some(attacker) = ev.target {
-        attack(world, attacker);
+        if !attack(world, attacker) {
+            return; // a press during an attack does not turn it
+        }
+        let dir = aim_direction(world, attacker).x.signum();
+        if let Some(mut facing) = world.get_mut::<Facing>(attacker) {
+            facing.dir = dir;
+        }
     }
 }
 
 /// `attacker` plays its attack, if it holds a weapon and is not already in an
 /// attack or a throw. The animation does the rest: it moves the hand, and in
-/// its hit_frames the weapon hurts.
-pub fn attack(world: &mut World, attacker: Entity) {
-    let Some(weapon) = held_weapon(world, attacker) else { return };
+/// its hit_frames the weapon hurts. Whether the attack began.
+pub fn attack(world: &mut World, attacker: Entity) -> bool {
+    let Some(weapon) = held_weapon(world, attacker) else { return false };
     let animations = world.resource::<Animations>();
-    let Some(animator) = world.get::<Animator>(attacker) else { return };
+    let Some(animator) = world.get::<Animator>(attacker) else { return false };
     if is_busy(animations, animator) || !animator.clips.contains_key("attack") {
-        return;
+        return false;
     }
     if let Some(mut animator) = world.get_mut::<Animator>(attacker) {
         animator.restart("attack");
@@ -30,11 +39,7 @@ pub fn attack(world: &mut World, attacker: Entity) {
     if let Some(mut w) = world.get_mut::<Weapon>(weapon) {
         w.hurt.clear(); // a new attack can hurt everyone again
     }
-}
-
-/// The weapon in its hand: its first child that is one.
-pub fn held_weapon(world: &World, holder: Entity) -> Option<Entity> {
-    world.get::<Children>(holder)?.iter().find(|c| world.get::<Weapon>(*c).is_some())
+    true
 }
 
 /// Whether `holder` is attacking and at a frame that hurts.
@@ -43,22 +48,6 @@ fn is_hitting(world: &World, holder: Entity) -> bool {
     let now = world.resource::<Animations>().now(animator);
     animator.playing == "attack"
         && now.is_some_and(|(clip, frame)| clip.hit_frames.contains(&frame))
-}
-
-/// Takes `amount` off the Health of `target`, and logs that `by` did it. At 0 hp
-/// it fires "Killed" on the target and despawns it, with its children. All
-/// damage goes through here. Something without Health is not hurt.
-pub fn damage(world: &mut World, target: Entity, by: Entity, amount: f32) {
-    let Some(mut health) = world.get_mut::<Health>(target) else { return };
-    health.hp -= amount;
-    let (hp, dead) = (health.hp, health.hp <= 0.0);
-    let text = format!("{} hits {}: {hp} hp left", label(world, by), label(world, target));
-    world.resource_mut::<Log>().info(text);
-    if dead {
-        // Before the despawn, so handlers can still look at what was killed.
-        fire(world, GameEvent::new("Killed").on(target).with("by", by));
-        world.despawn(target); // its children (its spear) go with it
-    }
 }
 
 /// System (Gameplay, after Collide): every weapon in an attack hurts what it
@@ -73,8 +62,9 @@ pub fn weapon_hits(world: &mut World) {
     }
 }
 
-/// `weapon` hurts `target`, if it is a weapon, its holder is at a frame of
-/// its attack that hurts, it has not hurt it in this attack yet, and no wall is between its holder and the target.
+/// `weapon` hurts `target`, if it is a weapon, its holder is at a frame of its attack
+/// that hurts, it has not hurt it in this attack yet, and no wall is between its holder
+/// and the target.
 fn strike(world: &mut World, weapon: Entity, target: Entity) {
     let Some(w) = world.get::<Weapon>(weapon) else { return };
     if w.hurt.contains(&target) || world.get::<Health>(target).is_none() {
@@ -89,13 +79,4 @@ fn strike(world: &mut World, weapon: Entity, target: Entity) {
         w.hurt.push(target);
     }
     damage(world, target, weapon, amount);
-}
-
-/// Whether something solid that never moves is on the straight line between the
-/// middles of `a` and `b`.
-pub fn wall_between(world: &mut World, a: Entity, b: Entity) -> bool {
-    let middle = |e: Entity| world.get::<GlobalTransform>(e).map(|t| t.pos);
-    let (Some(from), Some(to)) = (middle(a), middle(b)) else { return false };
-    let mut solids = world.query::<(&Collider, &Body, &GlobalTransform)>();
-    first_solid(solids.iter(world), from, to).is_some()
 }

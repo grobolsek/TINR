@@ -1,5 +1,6 @@
 use tinr_engine::prelude::*;
-use tinr_game::{GamePlugin, StartLevel, map_check};
+use tinr_game::level::map_check;
+use tinr_game::prelude::*;
 use tinr_platform::{Config, run};
 
 fn main() {

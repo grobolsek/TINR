@@ -3,7 +3,7 @@
 //! camera comes along.
 
 use tinr_engine::prelude::*;
-use tinr_game::{Enemy, GamePlugin, Player, StartLevel};
+use tinr_game::prelude::*;
 
 const WINDOW: Vec2 = Vec2::new(800.0, 600.0);
 

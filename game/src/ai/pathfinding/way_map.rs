@@ -1,51 +1,22 @@
-//! Finding the way over the whole level, with A*.
-//!
-//! The level is turned into a graph once (WayMap). Its nodes are spots to stand on,
-//! its edges are moves from one spot to another: walking, dropping off an edge,
-//! jumping. Every move was tried in a small simulation that takes the same steps as
-//! a tick of the game, so whoever follows a way through the graph really gets there.
-//! Someone with a Pathfinder looks for the quickest way with A* and follows it.
+//! The level as a graph, and the quickest way through it.
 
 use std::sync::Arc;
 
-use serde::Deserialize;
 use tinr_engine::ai::a_star::a_star;
-use tinr_engine::bevy_ecs::query::QueryData;
-use tinr_engine::graphics::debug::{DebugLine, DebugLines};
 use tinr_engine::physics::collision::broad_phase::Aabb;
 use tinr_engine::physics::collision::collider::WorldShape;
-use tinr_engine::physics::collision::sat::SLOP;
 use tinr_engine::prelude::*;
 
-use crate::{GRAVITY, MAX_FALL, Runner, move_towards};
+use super::mover::{Mover, overlap};
 
 /// Spots on the same ground are at most this far apart, in pixels.
 const SPACING: f32 = 40.0;
 /// How deep it drops at most, in pixels.
 const DROP: f32 = 800.0;
 /// Ground at most this much higher or lower is still the same ground, in pixels.
-const SAME_HEIGHT: f32 = 6.0;
+pub(super) const SAME_HEIGHT: f32 = 6.0;
 /// So far to the side of its spot can a jump begin, in pixels.
-const TAKE_OFF: f32 = 4.0;
-/// A move that takes longer than this is none, in seconds.
-const LONGEST_MOVE: f32 = 2.5;
-/// A new way is looked for this often, in seconds: the goal moves.
-const PLAN_EVERY: f32 = 0.4;
-
-// ---- the graph ------------------------------------------------------------------
-
-/// What decides where someone can get to. Whoever has the same shares a WayMap.
-#[derive(Debug, Clone, Copy, PartialEq)]
-struct Mover {
-    half: Vec2,
-    run_speed: f32,
-    ground_accel: f32,
-    air_accel: f32,
-    jump_speed: f32,
-    /// The length of a tick, in seconds: the simulation has to take the same steps as
-    /// the game, and how long those are is up to the platform's Config.
-    dt: f32,
-}
+pub(super) const TAKE_OFF: f32 = 4.0;
 
 /// An edge of the graph: a way to get to another spot.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -55,6 +26,14 @@ pub struct Move {
     pub jump: bool,
     /// How long it takes: what it costs.
     pub ticks: u32,
+}
+
+/// One part of a way: across the same ground, off an edge, or a jump.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Step {
+    pub from: Vec2,
+    pub to: Vec2,
+    pub jump: bool,
 }
 
 /// The level as a graph, for one kind of Mover.
@@ -95,7 +74,9 @@ impl WayMap {
                 min: *a - reach - Vec2::new(0.0, mover.highest_jump() + half.y),
                 max: *a + reach + Vec2::new(0.0, DROP),
             };
-            let near: Vec<Aabb> = boxes.iter().filter(|b| b.overlaps(&area)).copied().collect();
+            // A body at the edge of the area sticks out of it, and bumps into things there.
+            let around = area.grown(half.max_element());
+            let near: Vec<Aabb> = boxes.iter().filter(|b| b.overlaps(&around)).copied().collect();
             let inside = |p: &Vec2| Aabb { min: *p, max: *p }.overlaps(&area);
             let mine = &boxes[on[from]];
             let mut others: Vec<usize> = Vec::new();
@@ -169,7 +150,7 @@ impl WayMap {
 
     /// The quickest way from one place to another (where a body's middle is); empty if
     /// it is there, or if there is none that takes at most `longest` seconds.
-    fn way(&self, from: Vec2, to: Vec2, keep_off: f32, longest: f32) -> Vec<Step> {
+    pub(super) fn way(&self, from: Vec2, to: Vec2, keep_off: f32, longest: f32) -> Vec<Step> {
         let ends = (self.spot_near(from), self.spot_beside(to, keep_off, from));
         let (Some(start), Some(goal)) = ends else { return Vec::new() };
         let mut nodes = a_star(
@@ -225,75 +206,8 @@ impl WayMap {
     }
 }
 
-impl Mover {
-    fn highest_jump(&self) -> f32 {
-        self.jump_speed * self.jump_speed / (2.0 * GRAVITY)
-    }
-
-    /// Imagines the move from one spot to another: starts standing, maybe jumps, and
-    /// keeps going towards `to`, like `follow_ways` does it. Every round is a tick of
-    /// the game: move_runner, gravity, moving, being pushed out of what is solid. The
-    /// number of ticks it takes, or None if it does not end there.
-    fn try_move(&self, near: &[Aabb], from: Vec2, to: Vec2, jump: bool) -> Option<u32> {
-        let dt = self.dt;
-        let (mut at, mut v, mut on_ground) = (from, Vec2::ZERO, true);
-        for tick in 0..(LONGEST_MOVE / dt).round() as u32 {
-            let accel = if on_ground { self.ground_accel } else { self.air_accel };
-            v.x = move_towards(v.x, steer(to.x - at.x, self.half.x) * self.run_speed, accel * dt);
-            if jump && tick == 0 {
-                v.y = -self.jump_speed;
-            }
-            v.y = (v.y + GRAVITY * dt).min(MAX_FALL);
-            at += v * dt;
-
-            on_ground = false;
-            let moved_to = at; // everything it touches there counts, then it is pushed
-            for b in near {
-                let Some((out, depth)) = touch(b, moved_to, self.half) else { continue };
-                at += out * depth.max(0.0);
-                v -= out * v.dot(out).min(0.0); // only the speed into the box is lost
-                on_ground |= out.y < 0.0;
-            }
-            // Not on the way up: a jump that brushes a corner goes on.
-            if on_ground && v.y >= 0.0 && (at.x - to.x).abs() < 3.0 && (at.y - to.y).abs() < 2.0 {
-                return Some(tick + 1);
-            }
-            if at.y > from.y.max(to.y) + 8.0 {
-                return None; // it has fallen past both
-            }
-        }
-        None
-    }
-}
-
-/// Full speed towards something, slower when it is nearly there.
-fn steer(far: f32, slow_from: f32) -> f32 {
-    (far / slow_from).clamp(-1.0, 1.0)
-}
-
-/// Whether a body with its middle at `at` is in the box.
-fn overlap(b: &Aabb, at: Vec2, half: Vec2) -> bool {
-    (at + half).cmpgt(b.min).all() && (at - half).cmplt(b.max).all()
-}
-
-/// How a body with its middle at `at` touches a box, as the collisions of the game see
-/// it: the shortest direction out of the box, and how deep it is in it. None if it does
-/// not touch it.
-fn touch(b: &Aabb, at: Vec2, half: Vec2) -> Option<(Vec2, f32)> {
-    if !overlap(b, at, half + SLOP) {
-        return None; // nearly always
-    }
-    let ways_out = [
-        (Vec2::NEG_X, at.x + half.x - b.min.x),
-        (Vec2::X, b.max.x - at.x + half.x),
-        (Vec2::NEG_Y, at.y + half.y - b.min.y),
-        (Vec2::Y, b.max.y - at.y + half.y),
-    ];
-    ways_out.into_iter().min_by(|a, b| a.1.total_cmp(&b.1))
-}
-
 /// Everything solid that never moves, as boxes.
-fn boxes<'a>(
+pub(super) fn boxes<'a>(
     solids: impl Iterator<Item = (&'a Collider, &'a Body, &'a GlobalTransform)>,
 ) -> Vec<Aabb> {
     let shapes: Vec<WorldShape> = solids
@@ -336,135 +250,16 @@ impl WayMaps {
         &self.0
     }
 
-    fn for_mover(&mut self, mover: Mover, boxes: impl FnOnce() -> Vec<Aabb>) -> Arc<WayMap> {
+    pub(super) fn for_mover(
+        &mut self,
+        mover: Mover,
+        boxes: impl FnOnce() -> Vec<Aabb>,
+    ) -> Arc<WayMap> {
         if let Some(map) = self.0.iter().find(|map| map.mover == mover) {
             return map.clone();
         }
         let map = Arc::new(WayMap::new(mover, &boxes()));
         self.0.push(map.clone());
         map
-    }
-}
-
-// ---- following a way --------------------------------------------------------------
-
-/// One part of a way: across the same ground, off an edge, or a jump.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Step {
-    pub from: Vec2,
-    pub to: Vec2,
-    pub jump: bool,
-}
-
-/// Gets to its goal by the quickest way over the whole level, instead of straight
-/// at it. Where it wants to go is up to its Brain.
-#[derive(Component, Debug, Clone, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Pathfinder {
-    /// A way that takes longer than this many seconds is not worth it: it stays where
-    /// it is instead.
-    pub longest_way: f32,
-    /// Where its middle should get to; None: it stays where it is. State.
-    #[serde(skip)]
-    pub goal: Option<Vec2>,
-    /// How far to the side of the goal it stops, if there is room: whoever stands there
-    /// is not to be jumped on. State.
-    #[serde(skip)]
-    pub keep_off: f32,
-    /// What is left of its way, the next step first. State.
-    #[serde(skip)]
-    pub way: Vec<Step>,
-    /// Seconds until it looks for a new way. State.
-    #[serde(skip)]
-    pub plan_in: f32,
-}
-
-/// What it takes to follow a way: what it asks for, and what it can do.
-#[derive(QueryData)]
-#[query_data(mutable)]
-pub struct Follower {
-    finder: &'static mut Pathfinder,
-    intent: &'static mut Intent,
-    runner: &'static mut Runner,
-    vel: &'static Velocity,
-    grounded: &'static Grounded,
-    collider: &'static Collider,
-    at: &'static GlobalTransform,
-}
-
-/// System (Decide, after think): everyone with a Pathfinder and a goal takes the
-/// next step on the way there.
-pub fn follow_ways(
-    time: Res<Time>,
-    solids: Query<(&Collider, &Body, &GlobalTransform)>,
-    mut maps: ResMut<WayMaps>,
-    mut followers: Query<Follower>,
-) {
-    for follower in &mut followers {
-        let FollowerItem { mut finder, mut intent, mut runner, vel, grounded, collider, at } =
-            follower;
-        let half = collider.half_size(at.scale);
-        let mover = Mover {
-            half,
-            run_speed: runner.run_speed,
-            ground_accel: runner.ground_accel,
-            air_accel: runner.air_accel,
-            jump_speed: runner.jump_speed,
-            dt: time.fixed_dt as f32,
-        };
-        // Also without a goal, so that the graph is there before the first chase.
-        let map = maps.for_mover(mover, || boxes(solids.iter()));
-
-        finder.plan_in -= time.dt as f32;
-        let Some(goal) = finder.goal else {
-            finder.way.clear();
-            finder.plan_in = 0.0; // the next goal is planned for at once
-            continue;
-        };
-        intent.dir.x = 0.0; // stands, unless there is a step to take
-        if grounded.on_ground && finder.plan_in <= 0.0 {
-            finder.way = map.way(at.pos, goal, finder.keep_off, finder.longest_way);
-            finder.plan_in = PLAN_EVERY;
-        }
-        // The next step that is not done yet.
-        let is_done = |step: &Step| {
-            grounded.on_ground
-                && (step.to.x - at.pos.x).abs() < 6.0
-                && (step.to.y - at.pos.y).abs() < SAME_HEIGHT
-        };
-        if finder.way.first().is_some_and(is_done) {
-            finder.way.remove(0);
-        }
-        let Some(step) = finder.way.first_mut() else { continue }; // it is there
-
-        let to_start = step.from.x - at.pos.x;
-        if step.jump && to_start.abs() > TAKE_OFF {
-            intent.dir.x = steer(to_start, half.x); // first to where the jump begins
-        } else if !step.jump {
-            intent.dir.x = steer(step.to.x - at.pos.x, half.x);
-        } else if grounded.on_ground && vel.v.x.abs() < 40.0 {
-            // Jumps were tried from standing still, so it has stopped before this.
-            intent.dir.x = steer(step.to.x - at.pos.x, half.x);
-            runner.jump_left = runner.jump_buffer; // as the jump key does
-            step.jump = false; // what is left of this step is to get to its end
-        }
-    }
-}
-
-/// System (Update): with the hitboxes on, the ways are drawn too: green where one
-/// walks, yellow where one jumps.
-pub fn show_ways(
-    debug: Res<DebugDraw>,
-    mut lines: ResMut<DebugLines>,
-    finders: Query<(&Pathfinder, &GlobalTransform)>,
-) {
-    lines.0.clear();
-    for (finder, at) in finders.iter().filter(|_| debug.hitboxes) {
-        let mut from = at.pos;
-        for step in &finder.way {
-            let color = if step.jump { [255, 220, 60] } else { [90, 255, 120] };
-            lines.0.push(DebugLine { from, to: step.to, color });
-            from = step.to;
-        }
     }
 }

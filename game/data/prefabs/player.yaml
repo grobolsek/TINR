@@ -2,6 +2,7 @@
 extends: characters/base
 name: player
 components:
+  Runner: {air_jumps: 1}
   Player: {}
   PlayerControlled: {}
   Collider: {layer: Player}   # merged over the base: shape and size stay

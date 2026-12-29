@@ -343,6 +343,7 @@ Runner:
   jump_speed: 700
   jump_buffer: 0.1
   fast_fall: 2400
+  air_jumps: 0
 ```
 
 Every field is required.
@@ -355,6 +356,7 @@ Every field is required.
 | `jump_speed`   | upward speed when a jump starts. The highest jump is about jump_speed² / (2 · 1800) px. |
 | `jump_buffer`  | seconds: a jump asked for this long before landing still happens |
 | `fast_fall`    | extra pull down while falling fast in the air |
+| `air_jumps`    | how many times it can jump again before it lands: 1 is a double jump (the player), 0 none |
 
 It runs the way `Intent.dir.x` says. Jumping and falling fast are asked for
 from outside: for the player by the keys (`Input.jump`, and `fast_fall` held,

@@ -9,6 +9,8 @@ use crate::GRAVITY;
 const LONGEST: f32 = 1.5;
 /// The points of a path are at most this far apart, in seconds.
 const PATH_STEP: f32 = 1.0 / 15.0;
+/// Half the height of the player.
+const PLAYER_HALF: f32 = 32.0;
 
 /// Someone to hit.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -26,6 +28,17 @@ impl Target {
         let y = self.at.y + self.velocity.y * t + 0.5 * GRAVITY * t * t;
         Vec2::new(self.at.x + self.velocity.x * t, y.min(self.ground))
     }
+}
+
+/// A player to throw at. `look` gives the first solid point on a line: the ground
+/// under a player that is in the air.
+pub fn target(
+    at: Vec2,
+    velocity: Vec2,
+    mut look: impl FnMut(Vec2, Vec2) -> Option<Vec2>,
+) -> Target {
+    let ground = look(at, at + Vec2::new(0.0, 600.0)).map_or(f32::MAX, |p| p.y - PLAYER_HALF);
+    Target { at, velocity, ground }
 }
 
 /// A throw: how it begins, and how long it takes to get to its target.

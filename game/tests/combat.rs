@@ -2,10 +2,8 @@
 //! room, far above its floor, on a small floor of its own.
 
 use tinr_engine::prelude::*;
-use tinr_game::combat::held_weapon;
-use tinr_game::enemy_ai::{Brain, Mode};
-use tinr_game::throwing::Thrown;
-use tinr_game::{Enemy, Facing, GamePlugin, Health, Player};
+use tinr_game::combat::attacks::throwing::flight::Thrown;
+use tinr_game::prelude::*;
 
 /// The y at which a character (64 high) stands on the test floor.
 const STAND: f32 = -2032.0;
@@ -134,6 +132,57 @@ fn the_picture_shows_what_the_player_does() {
     shows(&app, "blue_idle");
 }
 
+// ---- attacking towards the mouse ------------------------------------------------
+
+fn looks_left(app: &App, e: Entity) -> bool {
+    app.world.get::<Facing>(e).unwrap().dir < 0.0
+}
+
+/// Points the mouse to the left or right of the player and presses the attack button,
+/// with these keys held down.
+fn thrust(app: &mut App, player: Entity, side: f32, keys: &[&str]) {
+    let at = app.world.get::<Transform>(player).unwrap().pos;
+    let mut input = app.world.resource_mut::<RawInput>();
+    input.mouse = at + Vec2::new(200.0 * side, 0.0);
+    input.down = keys.iter().map(|k| k.to_string()).collect();
+    press(app, "mouse_left");
+}
+
+#[test]
+fn an_attack_turns_the_player_to_the_mouse() {
+    let (mut app, player) = arena();
+    let behind = dummy(&mut app, -45.0);
+    assert!(!looks_left(&app, player));
+    thrust(&mut app, player, -1.0, &[]);
+    assert!(looks_left(&app, player));
+    frames(&mut app, 40);
+    assert_eq!(hp(&app, behind), 2.0, "and it hurts who is there");
+    thrust(&mut app, player, 1.0, &[]);
+    assert!(!looks_left(&app, player), "and back");
+}
+
+#[test]
+fn a_run_key_does_not_turn_the_player_during_an_attack() {
+    let (mut app, player) = arena();
+    hold(&mut app, &["d"], 10);
+    let x = app.world.get::<Transform>(player).unwrap().pos.x;
+    thrust(&mut app, player, -1.0, &["d"]);
+    hold(&mut app, &["d"], 5);
+    assert!(looks_left(&app, player), "it attacks to the left...");
+    assert!(app.world.get::<Transform>(player).unwrap().pos.x > x + 10.0, "...and runs right");
+    hold(&mut app, &["d"], 40);
+    assert!(!looks_left(&app, player), "after the attack it looks where it runs");
+}
+
+#[test]
+fn a_press_during_an_attack_does_not_turn_the_player() {
+    let (mut app, player) = arena();
+    thrust(&mut app, player, -1.0, &[]);
+    frames(&mut app, 3);
+    thrust(&mut app, player, 1.0, &[]);
+    assert!(looks_left(&app, player));
+}
+
 // ---- throwing -----------------------------------------------------------------
 
 /// Points the mouse at `aim` and presses the throw button.
@@ -179,6 +228,7 @@ fn a_thrown_spear_is_gone_until_it_is_picked_up() {
     frames(&mut app, 30);
     let x = app.world.get::<Transform>(player).unwrap().pos.x;
     let enemy = dummy(&mut app, x + 60.0);
+    app.world.resource_mut::<RawInput>().mouse = Vec2::new(x + 60.0, STAND);
     press(&mut app, "mouse_left");
     frames(&mut app, 40);
     assert_eq!(hp(&app, enemy), 2.0);

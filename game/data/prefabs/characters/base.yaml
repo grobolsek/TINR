@@ -16,4 +16,5 @@ components:
     jump_speed: 700      # upward speed at the start of a jump
     jump_buffer: 0.1     # a jump asked for this many seconds before landing still happens
     fast_fall: 2400      # extra pull down while falling fast in the air
+    air_jumps: 0         # number of air jumps allowed
   Health: {hp: 3, max: 3}

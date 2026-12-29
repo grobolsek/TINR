@@ -1,10 +1,6 @@
-//! What characters look like doing what they do: which clip plays, and where
-//! that puts the hand.
+//! What characters look like doing what they do: which clip plays.
 
-use tinr_engine::graphics::animation::{Animations, Animator};
 use tinr_engine::prelude::*;
-
-use crate::Hand;
 
 /// Clips that play to their end before anything else can: an attack is not cut
 /// short by running.
@@ -32,19 +28,5 @@ pub fn choose_clip(
         } else {
             "idle"
         });
-    }
-}
-
-/// System (Decide, after animate, before hold_weapon): the Hand is where the
-/// picture has it.
-pub fn hand_from_frame(
-    animations: Res<Animations>,
-    mut characters: Query<(&Animator, &Sprite, &mut Hand)>,
-) {
-    for (animator, sprite, mut hand) in &mut characters {
-        let Some((clip, frame)) = animations.now(animator) else { continue };
-        let frame = &clip.frames[frame];
-        hand.pos = frame.hand * sprite.size;
-        hand.angle = frame.angle.unwrap_or(0.0);
     }
 }

@@ -19,7 +19,10 @@ use tinr_engine::physics::collision::collide::Contacts;
 use tinr_engine::physics::collision::sat::contact;
 use tinr_engine::prelude::*;
 
-use crate::{FromLevel, GamePlugin, MAX_FALL, Player, Runner, StartLevel};
+use super::load::{FromLevel, StartLevel};
+use crate::characters::player::Player;
+use crate::characters::runner::Runner;
+use crate::{GamePlugin, MAX_FALL};
 
 /// A piece only reached in fewer ways than this is reported as hard.
 const COMFORTABLE: u32 = 4;
@@ -208,7 +211,7 @@ impl Walker {
         let mut player = self.app.world.entity_mut(self.player);
         player.get_mut::<Transform>().expect("a player is somewhere").pos = at;
         player.get_mut::<Velocity>().expect("a player moves").v = Vec2::ZERO;
-        player.get_mut::<Runner>().expect("a player runs").jump_left = 0.0;
+        player.get_mut::<Runner>().expect("a player runs").jump_buffer_left = 0.0;
         for _ in 0..3 {
             self.tick(0.0, false);
         }

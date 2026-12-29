@@ -3,11 +3,10 @@
 //! only has its state machine, is in combat.rs.)
 
 use tinr_engine::prelude::*;
-use tinr_game::combat::held_weapon;
-use tinr_game::enemy_ai::{Brain, Mode};
-use tinr_game::pathfinding::{Pathfinder, Step, WayMaps};
-use tinr_game::throwing::Thrown;
-use tinr_game::{Enemy, GamePlugin, Health, Player};
+use tinr_game::ai::pathfinding::follow::Pathfinder;
+use tinr_game::ai::pathfinding::way_map::{Step, WayMaps};
+use tinr_game::combat::attacks::throwing::flight::Thrown;
+use tinr_game::prelude::*;
 
 /// The y at which a character (64 high) stands on the long floor.
 const FLOOR: f32 = -2032.0;
@@ -140,15 +139,28 @@ fn a_hunter_waits_where_there_is_only_room_for_the_player() {
 #[test]
 fn every_move_in_the_graph_works_in_the_game() {
     for hz in [30, 45, 60, 90, 144] {
-        every_move_works(hz);
+        let mut app = arena_at(hz);
+        ledges(&mut app);
+        solid(&mut app, [-200.0, -180.0], 60.0, 60.0); // a step to get over...
+        solid(&mut app, [-160.0, -60.0], 110.0, 20.0); // ...and something to hit the head on
+        let tried = try_every_move(app, hz);
+        assert!(tried > 60, "only {tried}");
     }
 }
 
-fn every_move_works(hz: u32) {
-    let mut app = arena_at(hz);
-    ledges(&mut app);
-    solid(&mut app, [-200.0, -180.0], 60.0, 60.0); // a step to get over...
-    solid(&mut app, [-160.0, -60.0], 110.0, 20.0); // ...and something to hit the head on
+/// It looks for ground up to 256 to the side. The low ledge is 254 from a spot on the
+/// high one, and right over its end begins another one, 260 away: one lands on that.
+#[test]
+fn a_ledge_at_the_end_of_its_reach_is_in_the_way() {
+    let mut app = arena();
+    solid(&mut app, [0.0, 270.0], 300.0, 28.0);
+    solid(&mut app, [291.4, 379.4], 60.0, 28.0);
+    solid(&mut app, [301.4, 389.4], 200.0, 28.0);
+    try_every_move(app, 60);
+}
+
+/// Every move near the middle of the floor; how many those are.
+fn try_every_move(mut app: App, hz: u32) -> u32 {
     let hunter = put(&mut app, "enemies/hunter", 0.0, 0.0);
     app.world.entity_mut(hunter).remove::<Brain>(); // only its legs
     app.frame(1.0 / 30.0); // at least one tick
@@ -174,7 +186,7 @@ fn every_move_works(hz: u32) {
             tried += 1;
         }
     }
-    assert!(tried > 60, "only {tried}");
+    tried
 }
 
 // ---- the thrower: aiming ahead ------------------------------------------------------
@@ -243,6 +255,9 @@ fn a_thrower_does_not_throw_at_a_player_that_got_out_of_range() {
     let mut app = arena();
     let player = put(&mut app, "player", 40.0, 0.0);
     let thrower = put(&mut app, "enemies/thrower", -360.0, 0.0);
+    // Its own speed, not the one in items/sword.yaml: how far is too far depends on it.
+    let sword = held_weapon(&app.world, thrower).unwrap();
+    app.world.get_mut::<Weapon>(sword).unwrap().throw_speed = 800.0;
     assert!(until(&mut app, &["d"], 10, |app| mode(app, thrower) == Mode::WindUp));
     let thrown = |app: &App| held_weapon(&app.world, thrower).is_none();
     assert!(!until(&mut app, &["d"], 50, thrown), "the player is at {}", at(&app, player));

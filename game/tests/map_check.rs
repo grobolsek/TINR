@@ -1,7 +1,7 @@
 //! The map checker (`cargo check-map`), on levels so small that it is clear what
 //! it has to say. One art pixel, the unit of `size`, is 4 units.
 
-use tinr_game::map_check::{Report, check_map};
+use tinr_game::level::map_check::{Report, check_map};
 
 /// A room from x = -200 to 200 between two high walls, with these pieces in it.
 /// The player starts on the left.

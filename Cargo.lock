@@ -1072,6 +1072,7 @@ dependencies = [
 name = "tinr_platform"
 version = "0.1.0"
 dependencies = [
+ "bevy_ecs",
  "macroquad",
  "tinr_engine",
 ]

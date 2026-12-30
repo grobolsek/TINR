@@ -12,7 +12,7 @@ is YAML, in `data/`.
 | `characters/` | what the player and the enemies share: running, jumping, turning, which animation plays |
 | `combat/` | hands, weapons, health; every kind of attack is in `attacks/` (`melee`, `throwing/`) |
 | `ai/` | how enemies decide what to do; finding the way with A* is in `pathfinding/` |
-| `level/` | loading the level, points, enemies that come back, pause and restart, `check-map` |
+| `level/` | loading the level, points, the hearts on screen, enemies that come back, pause and restart, `check-map` |
 | `constants.rs` | the numbers of all these rules, read from `data/constants/` |
 
 Every folder has a `plugin.rs` that adds its parts to the game, and says in what order its
@@ -83,6 +83,7 @@ Saving one of the files while the game runs starts the level again with it. More
 | `combat.rs` | attacks, throwing the spear, the red enemy |
 | `enemies.rs` | the hunter and the thrower |
 | `controls.rs` | pause and restart |
+| `hearts.rs` | the player's hearts |
 | `constants.rs` | the numbers in the constants file are the ones that are used |
 | `ruins.rs` | the big map |
 | `map_check.rs` | `cargo check-map` |

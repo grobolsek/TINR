@@ -9,7 +9,7 @@ use tinr_engine::prelude::*;
 pub struct Health {
     /// What is left; at 0 or below the entity is despawned.
     pub hp: f32,
-    /// The most it can have (for healing and health bars later).
+    /// The most it can have. The player has this many hearts on screen.
     pub max: f32,
 }
 

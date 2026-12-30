@@ -5,4 +5,6 @@ edition.workspace = true
 
 [dependencies]
 tinr_engine.workspace = true
+# For #[derive(Resource)], as in the game crate.
+bevy_ecs.workspace = true
 macroquad.workspace = true

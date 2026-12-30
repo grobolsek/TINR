@@ -1,4 +1,4 @@
-//! LevelPlugin: the level from its file, points, new enemies, the draggable circle,
+//! LevelPlugin: the level from its file, points, hearts, new enemies, the draggable circle,
 //! pausing and restarting.
 
 use tinr_engine::prelude::*;
@@ -6,6 +6,7 @@ use tinr_engine::scene::transform::propagate;
 
 use super::circle::{Circle, drag};
 use super::controls::{pause, restart_on_key};
+use super::hearts::show_hearts;
 use super::load::{StartLevel, restart_room, start_room};
 use super::respawn::{Respawns, spawn_next};
 use super::score::{Score, count_kill, show_score};
@@ -21,7 +22,7 @@ impl Plugin for LevelPlugin {
         app.add_systems(phase::Startup, start_room);
         app.add_systems(
             phase::Update,
-            (pause, restart_on_key.before(propagate), show_score).chain(),
+            (pause, restart_on_key.before(propagate), show_score, show_hearts).chain(),
         );
         app.add_systems(phase::Decide, drag);
 

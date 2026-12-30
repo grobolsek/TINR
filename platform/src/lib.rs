@@ -61,6 +61,7 @@ pub fn run(config: Config, setup: impl FnOnce(&mut App) + 'static) {
         let mut app = App::with_seed(fixed_hz, args.seed);
         app.world.resource_mut::<Log>().echo = true; // errors show up in the terminal
         app.world.init_resource::<DebugDraw>();
+        app.world.init_resource::<Textures>();
         app.add_systems(phase::Update, toggle_debug);
         app.add_systems(phase::Render, (draw_sprites, draw_hitboxes, draw_hud).chain());
         setup(&mut app);
@@ -236,12 +237,12 @@ fn draw_sprites(
     time: Res<Time>,
     view: Res<View>,
     atlases: Res<Atlases>,
-    mut textures: Local<HashMap<PathBuf, Texture2D>>,
+    mut textures: ResMut<Textures>,
     sprites: Query<(&GlobalTransform, &PrevGlobal, &Sprite, Option<&Parallax>, &Seq)>,
 ) {
     // A reload compiled the atlases again: load their images again too.
     if atlases.is_changed() {
-        textures.clear();
+        textures.0.clear();
     }
     clear_background(Color::from_rgba(30, 32, 40, 255));
     let alpha = time.alpha as f32;
@@ -260,7 +261,9 @@ fn draw_sprites(
         if (p - middle()).abs().cmpgt(middle() + reach).any() {
             continue; // outside the window
         }
-        if let Some((texture, region)) = picture(sprite, &atlases, &mut textures) {
+        let named = sprite.atlas.as_deref().zip(sprite.region.as_deref());
+        let found = named.and_then(|(atlas, name)| picture(atlas, name, &atlases, &mut textures));
+        if let Some((texture, region)) = found {
             draw_picture(&texture, region, p, sprite, &t);
             continue;
         }
@@ -278,15 +281,20 @@ fn draw_sprites(
     }
 }
 
-/// The texture and region a Sprite names, or None if it is drawn as a shape.
-/// Each image is loaded once, the first time a sprite needs it.
+/// The images that are loaded, by file.
+#[derive(Resource, Default)]
+struct Textures(HashMap<PathBuf, Texture2D>);
+
+/// The texture and region of the picture `name` in `atlas`, or None if there is none.
+/// Each image is loaded once, the first time something needs it.
 fn picture(
-    sprite: &Sprite,
+    atlas: &str,
+    name: &str,
     atlases: &Atlases,
-    textures: &mut HashMap<PathBuf, Texture2D>,
+    Textures(textures): &mut Textures,
 ) -> Option<(Texture2D, Region)> {
-    let atlas = atlases.compiled.get(sprite.atlas.as_deref()?)?;
-    let region = *atlas.regions.get(sprite.region.as_deref()?)?;
+    let atlas = atlases.compiled.get(atlas)?;
+    let region = *atlas.regions.get(name)?;
     let path = atlas.path.as_ref()?;
     if !textures.contains_key(path) {
         let bytes = std::fs::read(path).ok()?;
@@ -337,11 +345,26 @@ fn draw_picture(
     }
 }
 
-/// The Hud's lines, top-left, over everything else. draw_text's y is the
-/// text's baseline, so the first line starts at 28, not 0.
-fn draw_hud(hud: Res<Hud>) {
+/// The Hud, over everything else: its lines top-left, its icons top-right.
+fn draw_hud(hud: Res<Hud>, atlases: Res<Atlases>, mut textures: ResMut<Textures>) {
+    // draw_text's y is the text's baseline, so the first line starts at 28, not 0.
     for (i, line) in hud.lines.iter().enumerate() {
         draw_text(line, 12.0, 28.0 + 24.0 * i as f32, 28.0, WHITE);
+    }
+    // From the corner to the left, so that it does not matter how wide they are.
+    let mut right = screen_width() - 12.0;
+    for icon in hud.icons.iter().rev() {
+        let found = picture(&icon.atlas, &icon.region, &atlases, &mut textures);
+        let Some((texture, Region { x, y, w, h })) = found else { continue };
+        let (x, y, w, h) = (x as f32, y as f32, w as f32, h as f32);
+        let size = vec2(w, h) * 2.0; // like the characters: one pixel of art is 2 on screen
+        let params = DrawTextureParams {
+            source: Some(Rect::new(x, y, w, h)),
+            dest_size: Some(size),
+            ..Default::default()
+        };
+        draw_texture_ex(&texture, right - size.x, 12.0, WHITE, params);
+        right -= size.x + 4.0;
     }
 }
 

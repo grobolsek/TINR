@@ -1,0 +1,5 @@
+# What is drawn over the game. Made by tinr-assets/make_hearts.py.
+image: ui.png
+regions:
+  heart:       [0, 0, 16, 15]
+  heart_empty: [17, 0, 16, 15]

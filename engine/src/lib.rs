@@ -38,7 +38,7 @@ pub mod prelude {
     pub use crate::graphics::animation::{Animations, Animator};
     pub use crate::graphics::camera::{Camera, Parallax, View};
     pub use crate::graphics::debug::DebugDraw;
-    pub use crate::graphics::hud::Hud;
+    pub use crate::graphics::hud::{Hud, Icon};
     pub use crate::graphics::sprite::{Shape, Sprite};
     pub use crate::input::actions::{ActionState, Intent, MoveSpeed, PlayerControlled};
     pub use crate::input::raw::RawInput;

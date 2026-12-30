@@ -37,6 +37,17 @@ put together from the artist's pictures. The grey `*-base` and `*-accent` files
 are left out: they are the same pictures without color. There is also a second
 set of character frames (`player_*`, `enemy_*`; the hand's pixel is in a comment).
 
+## `ui`: made from two pictures of a heart
+
+`ui.png` has what is drawn over the game: the hearts of the player's
+[health](../docs-components/health.md), full (`heart`) and empty (`heart_empty`). They are
+written by a script (it needs Pillow) that gives the shape of `tinr-assets/heart_shape.png`
+the colors of `tinr-assets/heart_colors.png`; `ui.yaml` is written by hand:
+
+```
+python3 tinr-assets/make_hearts.py
+```
+
 ## `ninjas`: made from the red ninja
 
 `ninjas.png`, `ninjas.yaml` and `animations/ninjas.yaml` are the pictures and clips of

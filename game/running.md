@@ -26,7 +26,7 @@ In the game (the keys are in [`inputs/input.yaml`](data/inputs/input.md)):
 ## Checking and hot reload
 
 - `cargo run -p tinr_game -- --check` checks every file and exits:
-  `86 files checked, 0 mistakes`. Every mistake is printed as `file:line: what`.
+  `87 files checked, 0 mistakes`. Every mistake is printed as `file:line: what`.
 - The game checks everything at startup too, and prints the mistakes in the terminal.
 - While the game runs, saving any YAML file in `game/data/` reloads the data and restarts
   the room. If the new data has a mistake, it is printed and the game keeps

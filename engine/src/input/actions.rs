@@ -1,4 +1,4 @@
-//! Input actions. input.yaml turns raw keys into named actions (ActionState);
+//! Input actions. inputs/input.yaml turns raw keys into named actions (ActionState);
 //! the player's actions become its Intent and "Input.<action>" events, once per
 //! tick.
 //!
@@ -22,7 +22,12 @@ use crate::runtime::app::{App, Plugin, phase};
 use crate::runtime::log::Log;
 use crate::scene::transform::{Velocity, integrate};
 
-/// Which keys trigger which action, from input.yaml at the top of the data folder.
+/// The folder of the input files, in the data folder.
+pub const INPUTS: &str = "inputs";
+/// The one that is used, without ".yaml". The others only count if it extends them.
+const MAIN: &str = "input";
+
+/// Which keys trigger which action, from inputs/input.yaml in the data folder.
 #[derive(Resource, Debug, Default)]
 pub struct InputBindings {
     pub actions: BTreeMap<String, Vec<String>>,
@@ -74,33 +79,68 @@ pub struct MoveSpeed {
     pub speed: f32,
 }
 
-/// Reads input.yaml, without using it yet. Without the file there are no actions.
-pub fn read_bindings(world: &mut World) -> Result<BTreeMap<String, Vec<String>>, DataError> {
-    let mut assets = world.resource_mut::<Assets>();
-    if !assets.exists("input") {
-        return Ok(BTreeMap::new());
-    }
-    let data = assets.load("input")?;
-    data.map_of("input.yaml", &["bindings"])?;
-    let bindings = data
-        .get("bindings")
-        .ok_or_else(|| DataError::new(&data.loc, "input.yaml needs 'bindings'"))?;
+/// Reads inputs/`file`.yaml with everything it extends, without using it yet.
+pub fn read_bindings(
+    world: &mut World,
+    file: &str,
+) -> Result<BTreeMap<String, Vec<String>>, DataError> {
     let mut actions = BTreeMap::new();
-    for (action, keys) in bindings.map("bindings")? {
-        let keys: Vec<String> = keys
-            .list(&action.name)?
-            .iter()
-            .map(|key| key.str("key").map(str::to_string))
-            .collect::<Result<_, _>>()?;
-        actions.insert(action.name.clone(), keys);
-    }
+    add_bindings(&mut world.resource_mut::<Assets>(), file, &mut Vec::new(), &mut actions)?;
     Ok(actions)
 }
 
+/// Adds the bindings of `file` to `actions`, after those of the files it extends. An
+/// action that is in several of them has the keys of all. `reading`: the files that led
+/// here, to notice when they go in a circle.
+fn add_bindings(
+    assets: &mut Assets,
+    file: &str,
+    reading: &mut Vec<String>,
+    actions: &mut BTreeMap<String, Vec<String>>,
+) -> Result<(), DataError> {
+    if let Some(start) = reading.iter().position(|f| f == file) {
+        let circle = [&reading[start..], &[file.to_string()]].concat().join(" -> ");
+        return Err(DataError { loc: None, msg: format!("inputs go in a circle: {circle}") });
+    }
+    let data = assets.load(&format!("{INPUTS}/{file}"))?;
+    data.map_of("an input file", &["bindings", "extends"])?;
+    if data.get("bindings").or(data.get("extends")).is_none() {
+        return Err(DataError::new(&data.loc, format!("{file}.yaml needs 'bindings'")));
+    }
+
+    if let Some(extends) = data.get("extends") {
+        reading.push(file.to_string());
+        // A list, or only one name.
+        for other in extends.as_list().unwrap_or(std::slice::from_ref(extends)) {
+            let name = other.str("extends")?;
+            let name = name.strip_suffix(".yaml").unwrap_or(name);
+            add_bindings(assets, name, reading, actions).map_err(|e| e.at(&other.loc))?;
+        }
+        reading.pop();
+    }
+    if let Some(bindings) = data.get("bindings") {
+        for (action, keys) in bindings.map("bindings")? {
+            let all = actions.entry(action.name.clone()).or_default();
+            for key in keys.list(&action.name)? {
+                let key = key.str("key")?.to_string();
+                if !all.contains(&key) {
+                    all.push(key);
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 /// System (Startup), and handler for "DataReloaded": load the bindings. With a
-/// mistake in the file, it is logged and the old bindings stay.
+/// mistake in the file, it is logged and the old bindings stay. Without the file there
+/// are no actions.
 fn reload_bindings(world: &mut World) {
-    match read_bindings(world) {
+    if !world.resource::<Assets>().exists(&format!("{INPUTS}/{MAIN}")) {
+        world.resource_mut::<InputBindings>().actions.clear();
+        return;
+    }
+    match read_bindings(world, MAIN) {
         Ok(actions) => world.resource_mut::<InputBindings>().actions = actions,
         Err(e) => world.resource_mut::<Log>().error(e.to_string()),
     }

@@ -15,10 +15,11 @@ use bevy_ecs::prelude::*;
 use crate::Vec2;
 use crate::assets::server::Assets;
 use crate::data::de::from_data;
+use crate::data::settings::SettingsFiles;
 use crate::data::tree::{Data, DataError, DataKind, Key};
 use crate::graphics::animation::{check_animator, read_animations};
 use crate::graphics::atlas::{atlas, check_sprite};
-use crate::input::actions::read_bindings;
+use crate::input::actions::{INPUTS, read_bindings};
 use crate::scene::prefab::{
     Prefab, build_overrides, merge, merged_over, prefab, prefab_named, spawn_prefab_with,
 };
@@ -93,15 +94,16 @@ pub fn load_level(world: &mut World, key: &str) -> Result<Vec<Entity>, DataError
 }
 
 /// Checks every atlas, every animation, every prefab (and the pictures and clips
-/// it names), every level and the key bindings. Returns how many files were checked and every
-/// mistake found, not just the first (R7).
+/// it names), every level, the key bindings and the settings. Returns how many files
+/// were checked and every mistake found, not just the first (R7).
 pub fn check_all(world: &mut World) -> (usize, Vec<DataError>) {
     let assets = world.resource::<Assets>();
     let atlases = assets.keys("atlases");
     let animations = assets.keys("animations");
     let prefabs = assets.keys("prefabs");
     let levels = assets.keys("levels");
-    let has_input = assets.exists("input");
+    let inputs = assets.keys(INPUTS);
+    let settings = world.resource::<SettingsFiles>().0.clone();
     let mut errors = Vec::new();
     for key in &atlases {
         errors.extend(atlas(world, key).err());
@@ -125,10 +127,15 @@ pub fn check_all(world: &mut World) -> (usize, Vec<DataError>) {
     for key in &levels {
         errors.extend(level(world, key).err());
     }
-    errors.extend(read_bindings(world).err());
+    for file in &inputs {
+        errors.extend(read_bindings(world, file).err()); // also those nobody extends now
+    }
+    for (path, check) in &settings {
+        errors.extend(check(world, path).err());
+    }
     // A broken prefab also breaks every level that uses it: report it once.
     let mut seen = HashSet::new();
     errors.retain(|e| seen.insert(e.to_string()));
-    let files = atlases.len() + animations.len() + prefabs.len() + levels.len();
-    (files + has_input as usize, errors)
+    let of_entities = atlases.len() + animations.len() + prefabs.len() + levels.len();
+    (of_entities + inputs.len() + settings.len(), errors)
 }

@@ -107,6 +107,8 @@ fn a_hunter_goes_away_from_the_player_if_that_is_the_way() {
     solid(&mut app, [40.0, 140.0], 200.0, 28.0);
     let player = put(&mut app, "player", -100.0, 0.0);
     let hunter = put(&mut app, "enemies/hunter", 60.0, 0.0);
+    // With a second jump in the air it would get over the wall right here.
+    app.world.get_mut::<Runner>(hunter).unwrap().air_jumps = 0;
     app.world.get_mut::<Brain>(hunter).unwrap().remembers = 15.0;
     let mut furthest = f32::MIN;
     for _ in 0..600 {

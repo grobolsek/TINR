@@ -22,7 +22,10 @@ pub fn count_kill(world: &mut World, ev: &mut GameEvent) {
     world.resource_mut::<Log>().info(text);
 }
 
-/// System (Update): the score on screen.
-pub fn show_score(score: Res<Score>, mut hud: ResMut<Hud>) {
+/// System (Update, after pause): the score on screen, and whether the game is paused.
+pub fn show_score(score: Res<Score>, time: Res<Time>, mut hud: ResMut<Hud>) {
     hud.lines = vec![format!("Points: {}", score.points)];
+    if time.paused {
+        hud.lines.push("PAUSED".into());
+    }
 }

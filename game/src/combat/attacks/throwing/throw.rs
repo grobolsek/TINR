@@ -6,12 +6,12 @@ use tinr_engine::prelude::*;
 
 use super::aiming::{Throw, target};
 use super::flight::launch;
-use crate::GRAVITY;
 use crate::characters::animation::is_busy;
 use crate::characters::facing::Facing;
 use crate::characters::player::Player;
 use crate::combat::targeting::aim_direction;
 use crate::combat::weapon::{Weapon, held_weapon};
+use crate::constants::Constants;
 
 /// An enemy that throws its weapon instead of striking with it, at where the player
 /// will be, and then goes to get it back. In data: `Thrower: {}`; the weapon needs a
@@ -60,16 +60,18 @@ fn throw_velocity(world: &mut World, thrower: Entity, weapon: Entity) -> Option<
 /// The throw that meets the player if it goes on like now; None without a player, or
 /// if it is too far.
 fn throw_at_player(world: &mut World, thrower: Entity, weapon: Entity) -> Option<Throw> {
+    let constants = *world.resource::<Constants>();
     let mut players = world.query_filtered::<(&GlobalTransform, &Velocity), With<Player>>();
     let (at, velocity) = players.iter(world).next().map(|(t, v)| (t.pos, v.v))?;
     let mut solids = world.query::<(&Collider, &Body, &GlobalTransform)>();
     let look = |from: Vec2, to: Vec2| first_solid(solids.iter(world), from, to).map(|h| h.point);
-    let target = target(at, velocity, look);
+    let target = target(at, velocity, &constants, look);
     let from = world.get::<GlobalTransform>(thrower)?.pos;
     let strength = world.get::<Weapon>(weapon)?.throw_speed;
-    let pull = GRAVITY * world.get::<Body>(weapon).map_or(0.0, |b| b.gravity_scale);
+    let scale = world.get::<Body>(weapon).map_or(0.0, |b| b.gravity_scale);
+    let pull = constants.world.gravity * scale;
     let dt = world.resource::<Time>().fixed_dt as f32;
-    Throw::at(&target, from, strength, pull, dt)
+    Throw::at(&target, from, strength, pull, dt, constants.throwing.longest_throw)
 }
 
 /// System (Decide, last): whoever is at the release_frame of a throw lets go. If the

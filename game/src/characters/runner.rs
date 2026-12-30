@@ -15,7 +15,7 @@ pub struct Runner {
     pub ground_accel: f32,
     pub air_accel: f32,
     /// Upward speed at the start of a jump. The highest jump is about
-    /// jump_speed² / (2 · GRAVITY) = 136 px (a few less with fixed ticks).
+    /// jump_speed² / (2 · gravity) = 136 px (a few less with fixed ticks).
     pub jump_speed: f32,
     /// A jump asked for this long before landing still happens, in seconds.
     pub jump_buffer: f32,

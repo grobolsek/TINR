@@ -1,0 +1,4 @@
+# Keys for whoever makes the game, not for whoever plays it. They count only while
+# input.yaml extends this file.
+bindings:
+  toggle_hitboxes: [key0]   # show or hide the colliders, even while paused

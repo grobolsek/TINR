@@ -7,7 +7,7 @@ components:
   Runner: {run_speed: 130}   # half as fast as the player
   # Sees 350 to each side and 180 up and down (a ledge is about 110 up); attacks
   # from 48 away (the sword reaches 58).
-  Brain: {sight: [350, 180], memory: 1.5, attack_range: 48, wind_up: 0.25, rest: 1.1, jumps: true}
+  Brain: {sight: [350, 180], memory: 1.5, attack_range: 48, wind_up: 0.01, rest: 0.1, jumps: true}
   Facing: {dir: -1}        # starts looking left
   Collider: {layer: Enemy}
   Hand: {}   # where it holds its weapon: the animation moves it

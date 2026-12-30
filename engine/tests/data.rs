@@ -4,6 +4,7 @@ use tinr_engine::assets::reload::reload_changed;
 use tinr_engine::data::de::from_data;
 use tinr_engine::data::registry::Registry;
 use tinr_engine::data::tree::parse_yaml;
+use tinr_engine::input::actions::InputBindings;
 use tinr_engine::physics::collision::collider::ColliderShape;
 use tinr_engine::prelude::*;
 use tinr_engine::scene::level::check_all;
@@ -365,10 +366,88 @@ fn a_prefab_can_change_one_field_of_an_inherited_collider() {
 
 #[test]
 fn bindings_are_checked_with_the_rest() {
-    let mut app = app_with(&[("input", "bindings:\n  jump: space\n")]);
+    let mut app = app_with(&[("inputs/input", "bindings:\n  jump: space\n")]);
     let (checked, errors) = check_all(&mut app.world);
     assert_eq!(checked, 1);
-    assert_eq!(errors[0].to_string(), "input.yaml:2: jump: expected a list, got text");
+    assert_eq!(errors[0].to_string(), "inputs/input.yaml:2: jump: expected a list, got text");
+}
+
+/// The keys of an action, after the bindings were loaded.
+fn keys_of(app: &mut App, action: &str) -> Vec<String> {
+    app.frame(1.0 / 60.0);
+    app.world.resource::<InputBindings>().actions.get(action).cloned().unwrap_or_default()
+}
+
+#[test]
+fn an_input_file_adds_the_keys_of_those_it_extends() {
+    let main = "extends: [dev]\nbindings:\n  jump: [space]\n  run: [d]\n";
+    let dev = "extends: more.yaml\nbindings:\n  jump: [j, space]\n  fly: [f]\n";
+    let more = "bindings:\n  slow: [m]\n";
+    let files = [("inputs/input", main), ("inputs/dev", dev), ("inputs/more", more)];
+    let mut app = app_with(&files);
+    assert_eq!(keys_of(&mut app, "run"), ["d"]);
+    assert_eq!(keys_of(&mut app, "fly"), ["f"], "only in dev");
+    assert_eq!(keys_of(&mut app, "slow"), ["m"], "dev extends that one");
+    assert_eq!(keys_of(&mut app, "jump"), ["j", "space"], "in both: all of them, once");
+}
+
+#[test]
+fn an_input_file_nobody_extends_does_nothing_but_is_checked() {
+    let main = "bindings:\n  jump: [space]\n";
+    let mut app = app_with(&[("inputs/input", main), ("inputs/dev", "bindings:\n  fly: f\n")]);
+    assert!(keys_of(&mut app, "fly").is_empty());
+    let (checked, errors) = check_all(&mut app.world);
+    assert_eq!(checked, 2);
+    assert_eq!(errors[0].to_string(), "inputs/dev.yaml:2: fly: expected a list, got text");
+}
+
+#[test]
+fn a_wrong_extends_in_an_input_file_is_reported_at_its_line() {
+    let mut app = app_with(&[("inputs/input", "bindings:\n  jump: [w]\nextends: [nothing]\n")]);
+    let errors = check_all(&mut app.world).1;
+    let expected = "inputs/input.yaml:3: file not found: inputs/nothing.yaml";
+    assert_eq!(errors[0].to_string(), expected);
+
+    let mut app =
+        app_with(&[("inputs/input", "extends: dev\n"), ("inputs/dev", "extends: input\n")]);
+    let errors = check_all(&mut app.world).1;
+    let circles = errors.iter().filter(|e| e.to_string().contains("in a circle")).count();
+    assert_eq!(circles, 2, "one for each file: {errors:?}");
+}
+
+#[derive(Resource, serde::Deserialize, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+struct Rules {
+    lives: u32,
+}
+
+#[test]
+fn settings_are_checked_with_the_rest() {
+    let mut app = app_with(&[("rules", "lives: 3\nlifes: 4\n")]);
+    app.register_settings::<Rules>("rules");
+    let (checked, errors) = check_all(&mut app.world);
+    assert_eq!((checked, errors.len()), (1, 1));
+    assert!(errors[0].to_string().starts_with("rules.yaml:2: unknown field `lifes`"));
+}
+
+#[test]
+fn settings_are_there_at_the_start_and_change_with_the_file() {
+    let root = temp_folder("settings");
+    let file = root.join("rules.yaml");
+    std::fs::write(&file, "lives: 3\n").unwrap();
+    let mut app = App::new(60);
+    app.add_plugin(DefaultPlugins);
+    app.world.insert_resource(Assets::new(&root));
+    app.register_settings::<Rules>("rules");
+    app.startup();
+    assert_eq!(app.world.resource::<Rules>(), &Rules { lives: 3 });
+
+    edit_file(&file, "lives: 5\n", 10);
+    reload_changed(&mut app.world);
+    assert_eq!(app.world.resource::<Rules>(), &Rules { lives: 5 });
+    edit_file(&file, "lives: many\n", 20);
+    reload_changed(&mut app.world);
+    assert_eq!(app.world.resource::<Rules>(), &Rules { lives: 5 }, "a mistake: the old ones stay");
 }
 
 #[test]
@@ -393,7 +472,8 @@ fn files_that_disappear_or_appear_are_each_one_change() {
 #[test]
 fn the_watcher_reloads_while_frames_run() {
     let root = temp_folder("watch");
-    let file = root.join("input.yaml");
+    std::fs::create_dir_all(root.join("inputs")).unwrap();
+    let file = root.join("inputs/input.yaml");
     std::fs::write(&file, "bindings:\n  jump: [space]\n").unwrap();
     let mut app = App::new(60);
     app.add_plugin(DefaultPlugins);

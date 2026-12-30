@@ -9,11 +9,8 @@ use super::flight::Thrown;
 use crate::characters::animation::is_busy;
 use crate::combat::hand::Hand;
 use crate::combat::weapon::held_weapon;
+use crate::constants::{Constants, ThrowingConstants};
 use crate::level::load::FromLevel;
-
-/// How near its middle it can be picked up, in pixels. More than touching it: it can
-/// land in a gap too low to walk into.
-const ARM: f32 = 70.0;
 
 /// From its middle to its tip, at scale 1.
 pub(super) fn half_length(world: &World, weapon: Entity) -> f32 {
@@ -27,22 +24,24 @@ pub(super) fn half_length(world: &World, weapon: Entity) -> f32 {
 /// ground at its tip. Not its middle, which can be inside a step it leans on.
 pub(super) fn goal(world: &World, weapon: Entity, place: &Transform) -> Vec2 {
     let tip = Vec2::from_angle(place.rot) * half_length(world, weapon) * place.scale;
-    place.pos + tip - world.resource::<Gravity>().down_dir() * 16.0
+    let above = world.resource::<Constants>().throwing.reach_above;
+    place.pos + tip - world.resource::<Gravity>().down_dir() * above
 }
 
 /// Whether `body` fits anywhere from where it could reach `goal`. Tries places
-/// 8 px apart; one it does not try is at most a few pixels bigger than the body.
+/// a `room_step` apart; one it does not try is at most a few pixels bigger than the body.
 pub(super) fn has_room(world: &mut World, body: Entity, goal: Vec2) -> bool {
     let Some(shape) = world.get::<Collider>(body).map(|c| c.shape) else { return true };
     let scale = world.get::<GlobalTransform>(body).map_or(1.0, |t| t.scale);
     let mut query = world.query::<(&Collider, &Body, &GlobalTransform)>();
     let solids: Vec<_> = query.iter(world).filter(|(c, b, _)| b.is_static && !c.sensor).collect();
-    let steps = (ARM / 8.0) as i32;
+    let ThrowingConstants { arm, room_step, .. } = world.resource::<Constants>().throwing;
+    let steps = (arm / room_step) as i32;
     (-steps..=steps).any(|i| {
         (-steps..=steps).any(|j| {
-            let at = goal + Vec2::new(i as f32, j as f32) * 8.0;
+            let at = goal + Vec2::new(i as f32, j as f32) * room_step;
             let placed = shape.place(&GlobalTransform { pos: at, rot: 0.0, scale });
-            at.distance(goal) <= ARM
+            at.distance(goal) <= arm
                 && first_solid(solids.iter().copied(), at, goal).is_none()
                 && !solids.iter().any(|(c, _, g)| contact(&placed, &c.shape.place(g)).is_some())
         })
@@ -54,8 +53,9 @@ pub(super) fn in_reach(world: &mut World, weapon: Entity, taker: Entity) -> bool
     let Some(at) = world.get::<Transform>(weapon).copied() else { return false };
     let Some(from) = world.get::<GlobalTransform>(taker).map(|t| t.pos) else { return false };
     let goal = goal(world, weapon, &at);
+    let arm = world.resource::<Constants>().throwing.arm;
     let mut solids = world.query::<(&Collider, &Body, &GlobalTransform)>();
-    from.distance(goal) <= ARM && first_solid(solids.iter(world), from, goal).is_none()
+    from.distance(goal) <= arm && first_solid(solids.iter(world), from, goal).is_none()
 }
 
 /// Whether its hand is free, and not still busy throwing.

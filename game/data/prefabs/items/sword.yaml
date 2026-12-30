@@ -2,7 +2,6 @@
 # Thrower throws it.
 name: sword
 components:
-  Transform: {}
   # The entity sits at the sword's middle: pixel (26, 12) of the 32px tile. The
   # picture points up at 45 degrees, so `angle` turns it to point right.
   # offset: the tile's center (16, 16) seen from the middle, turned the same
@@ -10,6 +9,7 @@ components:
   Sprite: {atlas: chars, region: sword, size: [64, 64], layer: 2, angle: 45, offset: [-20, -8.5]}
   # center: the middle seen from the grip (pixel 22.5, 15.5): 5 pixels along, at 2x.
   Weapon: {center: [10, 0], damage: 1, throw_speed: 1000}
+  Transform: {}
   Body: {gravity_scale: 0.4}   # only matters while it flies
   # From the handle to the tip, 14 pixels at 2x, and a bit thicker than the blade.
   # A holder changes layer and mask in its children: entry.

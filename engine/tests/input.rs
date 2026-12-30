@@ -18,7 +18,7 @@ struct Fired(u32);
 fn app_with_player() -> (App, Entity) {
     let mut app = App::new(60);
     app.add_plugin(DefaultPlugins);
-    app.world.resource_mut::<Assets>().add("input", INPUT);
+    app.world.resource_mut::<Assets>().add("inputs/input", INPUT);
     app.world.init_resource::<Fired>();
     app.world.resource_mut::<EventBus>().observe("Input.fire", |world, _| {
         world.resource_mut::<Fired>().0 += 1;

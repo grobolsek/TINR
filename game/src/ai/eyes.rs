@@ -4,11 +4,10 @@ use tinr_engine::physics::collision::broad_phase::Aabb;
 use tinr_engine::physics::collision::ray::{RayHit, first_solid};
 use tinr_engine::prelude::*;
 
+use crate::constants::Constants;
+
 /// What an enemy looks at to find its way.
 pub(super) type Solid = (&'static Collider, &'static Body, &'static GlobalTransform);
-
-/// Ground at most this much higher or lower is still the ground it is on.
-pub(super) const SAME_HEIGHT: f32 = 8.0;
 
 /// An enemy's eyes: where it is, half its size, and the solid things around it
 /// that never move.
@@ -16,6 +15,7 @@ pub(super) struct Eyes<'a> {
     pub(super) at: Vec2,
     pub(super) half: Vec2,
     pub(super) solids: Vec<(&'a Collider, &'a Body, &'a GlobalTransform)>,
+    pub(super) constants: &'a Constants,
 }
 
 impl<'a> Eyes<'a> {
@@ -25,6 +25,7 @@ impl<'a> Eyes<'a> {
         at: Vec2,
         half: Vec2,
         reach: Vec2,
+        constants: &'a Constants,
         all: impl Iterator<Item = (&'a Collider, &'a Body, &'a GlobalTransform)>,
     ) -> Self {
         let area = Aabb { min: at - reach, max: at + reach };
@@ -33,7 +34,7 @@ impl<'a> Eyes<'a> {
                 && !c.sensor
                 && Aabb::of(&c.shape.place(t)).is_none_or(|b| b.overlaps(&area))
         };
-        Self { at, half, solids: all.filter(is_near).collect() }
+        Self { at, half, solids: all.filter(is_near).collect(), constants }
     }
 
     /// The first solid on the straight line from one point to another.
@@ -49,15 +50,18 @@ impl<'a> Eyes<'a> {
     /// Whether there is ground to step on `far` ahead of its middle.
     pub(super) fn ground_ahead(&self, dir: f32, far: f32) -> bool {
         let ahead = self.at + Vec2::new(dir * far, 0.0);
-        self.look(ahead, ahead + Vec2::new(0.0, self.half.y + 16.0)).is_some()
+        let down = Vec2::new(0.0, self.half.y + self.constants.ai.ground_below);
+        self.look(ahead, ahead + down).is_some()
     }
 
     /// Whether something is in its way: at its feet (a step) or at its head (a
     /// low ceiling).
     pub(super) fn wall_ahead(&self, dir: f32) -> bool {
-        [self.half.y - SAME_HEIGHT, -self.half.y + 4.0].into_iter().any(|y| {
+        let numbers = &self.constants.ai;
+        let ahead = Vec2::new(dir * (self.half.x + numbers.wall_ahead), 0.0);
+        [self.half.y - numbers.same_height, -self.half.y + numbers.head_room].into_iter().any(|y| {
             let from = self.at + Vec2::new(0.0, y);
-            self.look(from, from + Vec2::new(dir * (self.half.x + 8.0), 0.0)).is_some()
+            self.look(from, from + ahead).is_some()
         })
     }
 }

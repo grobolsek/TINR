@@ -1,0 +1,75 @@
+# The numbers of the rules: what is the same everywhere, and not a setting of one kind of
+# character or weapon (those are in prefabs/). What each one does: constants.md.
+# Distances are in pixels, times in seconds.
+
+world:
+  gravity: 1800            # pull down, per second²
+  max_fall: 900            # the fastest anything falls, per second
+
+# How enemies without a Pathfinder walk and jump.
+ai:
+  stop_before_edge: 24     # one that never jumps stops this far before an edge
+  jump_before_edge: 6      # one that jumps goes nearer: it gets further from there
+  same_height: 8           # ground at most this much higher or lower is the same ground
+  # What it looks at.
+  look_around: 200         # at least this far around it, however short its sight is
+  ground_below: 16         # ground this far below its feet is still ground to step on
+  wall_ahead: 8            # something this near in front of it is in the way
+  head_room: 4             # but not if it only touches this much of its head
+  # Whether it can jump there: a bit less than it really could.
+  jump_height_used: 0.85   # how much of its highest jump it counts on
+  jump_width_used: 0.9     # and of its widest
+  first_spot: 2            # it looks for a place to land from here, in halves of its width...
+  last_spot: 11            # ...to here
+  inside_edges: 0.9        # it checks for room this far out from its middle; 1 is its edge
+  # In widths of its body.
+  arrived: 0.25            # this near to the side it is there
+  walk_down: 1.25          # down to something this near it walks, further it jumps
+  turn_back: 2             # it does not jump back to within this of where it came from
+
+# How a Pathfinder turns the level into a graph, and follows its way.
+pathfinding:
+  spacing: 40              # spots on the same ground are at most this far apart
+  drop: 800                # how deep it drops at most
+  same_height: 6           # ground at most this much higher or lower is the same ground
+  take_off: 4              # so far to the side of its spot can a jump begin
+  longest_move: 2.5        # a single walk, drop or jump that takes longer is none
+  plan_every: 0.4          # it looks for a new way this often
+  # The graph.
+  edge: 4                  # the first and last spot are this far from the edges of the ground
+  jump_time: 2             # it tries spots as far to the side as it runs in this time
+  spots_tried: 2           # so many spots of every other ground on each side, the nearest ones
+  lands_within: [3, 2]     # a move has worked if it ends this near its spot: to the side, up
+  fallen_past: 8           # and has failed this far below it
+  # Which spot is the nearest.
+  height_counts: 8         # up and down counts this many times as much as to the side
+  too_near: 2              # a spot too near to the goal counts as this many keep_offs further
+  this_side: 0.05          # how much it prefers its own side of the goal
+  last_bit: 2              # it walks on from the last spot if the goal is this many spacings away
+  # Following the way.
+  arrived: 6               # this near to the side, a step of the way is done
+  stands_below: 40         # slower than this it counts as standing, and may jump
+  keep_off: 1              # it stops this many widths of its body beside the player
+
+# Weapons that are thrown.
+throwing:
+  longest_throw: 1.5       # an enemy does not try throws that take longer
+  path_step: 0.06666667    # it looks for walls along the way in steps this long (1/15)
+  player_half: 32          # half the height of the player, to know where it lands
+  arm: 70                  # how near a weapon can be picked up
+  lost_after: 5            # in the air this long, it goes back to its thrower
+  give_up_after: 12        # on the ground this long, an enemy has it back; the player never
+  tumble: 12               # how fast it turns after it hit something, in radians per second
+  ground_within: 600       # how far below a player in the air it looks for the ground
+  hit_back: 0.15           # off somebody it bounces back with this much of its speed...
+  hit_up: 150              # ...and up this fast, per second
+  wall_bounce: 0.15        # off a wall it keeps this much of its speed
+  sticks_in: 6             # its tip goes this deep into the ground, at scale 1
+  sticks_at: 65            # one that tumbled stands in the ground at this angle, in degrees
+  reach_above: 16          # one reaches for it this far above the ground
+  room_step: 8             # it looks for room to stand near it in steps this long
+
+# `cargo check-map`.
+map_check:
+  comfortable: 4           # what fewer jumps than this get to is reported as hard
+  falling: 400             # who has not come to rest after this many ticks falls forever

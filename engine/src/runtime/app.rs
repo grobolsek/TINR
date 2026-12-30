@@ -8,6 +8,7 @@ use serde::de::DeserializeOwned;
 
 use crate::assets::server::Assets;
 use crate::data::registry::Registry;
+use crate::data::settings::{self, SettingsFiles};
 use crate::events::bus::EventBus;
 use crate::input::raw::RawInput;
 use crate::runtime::determinism::{Rng, SeqCounter};
@@ -83,6 +84,7 @@ impl App {
         world.init_resource::<Log>();
         world.init_resource::<EventBus>();
         world.init_resource::<Registry>();
+        world.init_resource::<SettingsFiles>();
         world.init_resource::<Assets>();
         world.init_resource::<Prefabs>();
 
@@ -177,6 +179,13 @@ impl App {
     /// Data files can now name this relationship: `app.register_relation::<OwnedBy>("OwnedBy")`.
     pub fn register_relation<R: Relationship>(&mut self, name: &str) -> &mut Self {
         self.world.resource_mut::<Registry>().relation::<R>(name);
+        self
+    }
+
+    /// The resource `T` is read from a data file, `rules.yaml` here, before the level is
+    /// loaded and again when the file changes: `app.register_settings::<Rules>("rules")`.
+    pub fn register_settings<T: Resource + DeserializeOwned>(&mut self, path: &str) -> &mut Self {
+        settings::register::<T>(self, path);
         self
     }
 

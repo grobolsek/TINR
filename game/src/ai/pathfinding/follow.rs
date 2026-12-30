@@ -6,11 +6,9 @@ use tinr_engine::graphics::debug::{DebugLine, DebugLines};
 use tinr_engine::prelude::*;
 
 use super::mover::{Mover, steer};
-use super::way_map::{SAME_HEIGHT, Step, TAKE_OFF, WayMaps, boxes};
+use super::way_map::{Step, WayMaps, boxes};
 use crate::characters::runner::Runner;
-
-/// A new way is looked for this often, in seconds: the goal moves.
-const PLAN_EVERY: f32 = 0.4;
+use crate::constants::Constants;
 
 /// Gets to its goal by the quickest way over the whole level, instead of straight
 /// at it. Where it wants to go is up to its Brain.
@@ -52,10 +50,12 @@ pub struct Follower {
 /// next step on the way there.
 pub fn follow_ways(
     time: Res<Time>,
+    constants: Res<Constants>,
     solids: Query<(&Collider, &Body, &GlobalTransform)>,
     mut maps: ResMut<WayMaps>,
     mut followers: Query<Follower>,
 ) {
+    let numbers = constants.pathfinding;
     for follower in &mut followers {
         let FollowerItem { mut finder, mut intent, mut runner, vel, grounded, collider, at } =
             follower;
@@ -67,6 +67,8 @@ pub fn follow_ways(
             air_accel: runner.air_accel,
             jump_speed: runner.jump_speed,
             dt: time.fixed_dt as f32,
+            air_jumps: runner.air_jumps,
+            constants: *constants,
         };
         // Also without a goal, so that the graph is there before the first chase.
         let map = maps.for_mover(mover, || boxes(solids.iter()));
@@ -80,13 +82,13 @@ pub fn follow_ways(
         intent.dir.x = 0.0; // stands, unless there is a step to take
         if grounded.on_ground && finder.plan_in <= 0.0 {
             finder.way = map.way(at.pos, goal, finder.keep_off, finder.longest_way);
-            finder.plan_in = PLAN_EVERY;
+            finder.plan_in = numbers.plan_every;
         }
         // The next step that is not done yet.
         let is_done = |step: &Step| {
             grounded.on_ground
-                && (step.to.x - at.pos.x).abs() < 6.0
-                && (step.to.y - at.pos.y).abs() < SAME_HEIGHT
+                && (step.to.x - at.pos.x).abs() < numbers.arrived
+                && (step.to.y - at.pos.y).abs() < numbers.same_height
         };
         if finder.way.first().is_some_and(is_done) {
             finder.way.remove(0);
@@ -94,15 +96,22 @@ pub fn follow_ways(
         let Some(step) = finder.way.first_mut() else { continue }; // it is there
 
         let to_start = step.from.x - at.pos.x;
-        if step.jump && to_start.abs() > TAKE_OFF {
-            intent.dir.x = steer(to_start, half.x); // first to where the jump begins
-        } else if !step.jump {
+
+        if step.jump > 0 && !grounded.on_ground {
             intent.dir.x = steer(step.to.x - at.pos.x, half.x);
-        } else if grounded.on_ground && vel.v.x.abs() < 40.0 {
+            if vel.v.y >= 0.0 {
+                runner.jump_buffer_left = runner.jump_buffer;
+                step.jump -= 1;
+            }
+        } else if step.jump > 0 && to_start.abs() > numbers.take_off {
+            intent.dir.x = steer(to_start, half.x); // first to where the jump begins
+        } else if step.jump == 0 {
+            intent.dir.x = steer(step.to.x - at.pos.x, half.x);
+        } else if grounded.on_ground && vel.v.x.abs() < numbers.stands_below {
             // Jumps were tried from standing still, so it has stopped before this.
             intent.dir.x = steer(step.to.x - at.pos.x, half.x);
             runner.jump_buffer_left = runner.jump_buffer; // as the jump key does
-            step.jump = false; // what is left of this step is to get to its end
+            step.jump -= 1; // if there are more, they come in the air
         }
     }
 }
@@ -118,7 +127,7 @@ pub fn show_ways(
     for (finder, at) in finders.iter().filter(|_| debug.hitboxes) {
         let mut from = at.pos;
         for step in &finder.way {
-            let color = if step.jump { [255, 220, 60] } else { [90, 255, 120] };
+            let color = if step.jump > 0 { [255, 220, 60] } else { [90, 255, 120] };
             lines.0.push(DebugLine { from, to: step.to, color });
             from = step.to;
         }

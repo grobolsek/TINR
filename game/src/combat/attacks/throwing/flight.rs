@@ -10,16 +10,8 @@ use crate::characters::player::Player;
 use crate::combat::health::{Health, damage};
 use crate::combat::targeting::wall_between;
 use crate::combat::weapon::Weapon;
+use crate::constants::Constants;
 use crate::level::load::FromLevel;
-
-/// In the air this long (it fell out of the map), it goes back to its thrower. So
-/// it does when it lands where the thrower cannot get to it.
-const LOST_AFTER: f32 = 5.0;
-/// An enemy that cannot get to its weapon has it back after this long, in seconds.
-/// The player never does: it has to go there.
-const GIVE_UP_AFTER: f32 = 12.0;
-/// How fast it turns after it bounced off something, in radians per second.
-const TUMBLE: f32 = 12.0;
 
 /// On a weapon that was thrown, until it is picked up. Never in data.
 #[derive(Component, Debug, Clone)]
@@ -59,12 +51,16 @@ pub(super) fn launch(world: &mut World, thrower: Entity, weapon: Entity, velocit
 
 /// System (Simulate, after integrate): it points where it flies; after it has
 /// hit something it tumbles.
-pub fn turn_thrown(time: Res<Time>, mut flying: Query<(&mut Transform, &Velocity, &mut Thrown)>) {
+pub fn turn_thrown(
+    time: Res<Time>,
+    constants: Res<Constants>,
+    mut flying: Query<(&mut Transform, &Velocity, &mut Thrown)>,
+) {
     let dt = time.dt as f32;
     for (mut t, vel, mut thrown) in &mut flying {
         thrown.air += dt;
         if thrown.spent {
-            t.rot += TUMBLE * dt;
+            t.rot += constants.throwing.tumble * dt;
         } else {
             t.rot = vel.v.to_angle();
         }
@@ -76,22 +72,23 @@ pub fn turn_thrown(time: Res<Time>, mut flying: Query<(&mut Transform, &Velocity
 /// ground (only there: everywhere else it could be out of reach). On the ground its
 /// thrower picks it up; if that one is dead, it is gone too.
 pub fn thrown_hits(world: &mut World) {
+    let numbers = world.resource::<Constants>().throwing;
     let mut q = world.query::<(Entity, &Thrown)>();
     let all: Vec<(Entity, Thrown)> = q.iter(world).map(|(e, t)| (e, t.clone())).collect();
     for (weapon, thrown) in all {
         let ownerless = world.get_entity(thrown.by).is_err(); // its thrower is dead
-        if ownerless && (thrown.landed || thrown.air > LOST_AFTER) {
+        if ownerless && (thrown.landed || thrown.air > numbers.lost_after) {
             world.despawn(weapon);
         } else if thrown.landed {
             let lies = thrown.lies + world.resource::<Time>().dt as f32;
             if let Some(mut thrown) = world.get_mut::<Thrown>(weapon) {
                 thrown.lies = lies;
             }
-            let gives_up = lies > GIVE_UP_AFTER && world.get::<Player>(thrown.by).is_none();
+            let gives_up = lies > numbers.give_up_after && world.get::<Player>(thrown.by).is_none();
             if can_take(world, thrown.by) && (gives_up || in_reach(world, weapon, thrown.by)) {
                 pick_up(world, thrown.by, weapon);
             }
-        } else if thrown.air > LOST_AFTER {
+        } else if thrown.air > numbers.lost_after {
             if can_take(world, thrown.by) {
                 pick_up(world, thrown.by, weapon);
             } // else it is tried again every tick, until the hand is free
@@ -126,7 +123,8 @@ fn hurt_first(world: &mut World, weapon: Entity, by: Entity, touched: Vec<Entity
             continue;
         }
         if let Some(v) = world.get::<Velocity>(weapon).map(|v| v.v) {
-            bounce(world, weapon, Vec2::new(-0.15 * v.x, -150.0));
+            let numbers = world.resource::<Constants>().throwing;
+            bounce(world, weapon, Vec2::new(-numbers.hit_back * v.x, -numbers.hit_up));
         }
         let amount = world.get::<Weapon>(weapon).map_or(0.0, |w| w.damage);
         damage(world, target, weapon, amount);
@@ -149,17 +147,19 @@ fn hit_solids(world: &mut World, weapon: Entity) {
     let mut solids = world.query::<(&Collider, &Body, &GlobalTransform)>();
     let Some(hit) = first_solid(solids.iter(world), from, tip) else { return };
 
+    let numbers = world.resource::<Constants>().throwing;
     let down = world.resource::<Gravity>().down_dir();
     if hit.normal.dot(-down) >= GROUND_SLOPE {
         // The ground: its tip goes in a bit. If it was tumbling, it is stood up first.
-        let rot = if spent { 65f32.to_radians() } else { at.rot };
-        let pos = hit.point - Vec2::from_angle(rot) * (half_length - 6.0 * at.scale);
+        let rot = if spent { numbers.sticks_at.to_radians() } else { at.rot };
+        let pos = hit.point - Vec2::from_angle(rot) * (half_length - numbers.sticks_in * at.scale);
         land(world, weapon, Transform { pos, rot, ..at });
     } else {
         if let Some(mut t) = world.get_mut::<Transform>(weapon) {
             t.pos = hit.point - v.normalize_or_zero() * ahead + hit.normal; // out of the wall
         }
-        bounce(world, weapon, v - hit.normal * v.dot(hit.normal) * 1.15);
+        let back = hit.normal * v.dot(hit.normal) * (1.0 + numbers.wall_bounce);
+        bounce(world, weapon, v - back);
     }
 }
 

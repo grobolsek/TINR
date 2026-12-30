@@ -43,6 +43,11 @@ pub fn start_room(world: &mut World) {
 
 /// Handler for "DataReloaded": the room again, from the new data.
 pub fn restart_room(world: &mut World, _: &mut GameEvent) {
+    restart(world);
+}
+
+/// The level from the start: everything that came from it goes, and comes in again.
+pub fn restart(world: &mut World) {
     let spawned: Vec<Entity> =
         world.query_filtered::<Entity, With<FromLevel>>().iter(world).collect();
     for e in spawned {

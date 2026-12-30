@@ -20,14 +20,10 @@ use tinr_engine::physics::collision::sat::contact;
 use tinr_engine::prelude::*;
 
 use super::load::{FromLevel, StartLevel};
+use crate::GamePlugin;
 use crate::characters::player::Player;
 use crate::characters::runner::Runner;
-use crate::{GamePlugin, MAX_FALL};
-
-/// A piece only reached in fewer ways than this is reported as hard.
-const COMFORTABLE: u32 = 4;
-/// Someone who has not come to rest after this many ticks is falling forever.
-const FALLING: u32 = 400;
+use crate::constants::Constants;
 
 /// What was found out about a level. Every problem is one line of text, with the
 /// position to look for in the level file.
@@ -202,6 +198,10 @@ impl Walker {
         self.app.tick();
     }
 
+    fn constants(&self) -> &Constants {
+        self.app.world.resource::<Constants>()
+    }
+
     fn get<T: Component>(&self) -> &T {
         self.app.world.get::<T>(self.player).expect("the player has it")
     }
@@ -221,7 +221,7 @@ impl Walker {
     /// falling past a corner can look like standing on it.
     fn rest(&mut self) -> End {
         let mut still = 0;
-        for _ in 0..FALLING {
+        for _ in 0..self.constants().map_check.falling {
             self.tick(0.0, false);
             let ground = self.get::<Grounded>().ground;
             let Some(ground) = ground.filter(|_| self.get::<Velocity>().v.x == 0.0) else {
@@ -237,7 +237,7 @@ impl Walker {
                 return End::Rests(Place { at: self.get::<Transform>().pos, on });
             }
         }
-        if self.get::<Velocity>().v.y > MAX_FALL * 0.9 {
+        if self.get::<Velocity>().v.y > self.constants().world.max_fall * 0.9 {
             End::FallsOut
         } else {
             End::Squeezed(self.get::<Transform>().pos)
@@ -448,6 +448,7 @@ pub fn check_map(level: &str, files: &[(&str, &str)]) -> Result<Report, String> 
         return Err("the player does not land anywhere at the start".to_string());
     };
 
+    let comfortable = walkers[0].constants().map_check.comfortable;
     let explored = explore(&mut walkers, start);
     let can_return = explored.can_return(start.spot());
     let Explored { moves, places, came_from, ways, falls, cracks } = &explored;
@@ -477,7 +478,7 @@ pub fn check_map(level: &str, files: &[(&str, &str)]) -> Result<Report, String> 
         let best = ways.get(seq).and_then(|from| from.values().max()).copied().unwrap_or(0);
         if !stood_on.contains(seq) {
             report.unreached.push(format!("gets onto the {name}"));
-        } else if best < COMFORTABLE && start.on != *seq {
+        } else if best < comfortable && start.on != *seq {
             report.hard.push(format!("{name}: only {best} of the jumps get there"));
         }
     }

@@ -292,6 +292,8 @@ fn mode(app: &App, e: Entity) -> Mode {
 fn an_enemy_that_sees_the_player_walks_up_and_attacks_until_it_is_dead() {
     let (mut app, player) = arena();
     let e = enemy(&mut app, 300.0);
+    let mut brain = app.world.get_mut::<Brain>(e).unwrap();
+    (brain.wind_up, brain.rest) = (0.25, 1.1); // whatever red.yaml says
     frames(&mut app, 30);
     assert_eq!(mode(&app, e), Mode::Chase);
     assert!(x(&app, e) < 280.0 && region(&app, e).starts_with("red_run"));

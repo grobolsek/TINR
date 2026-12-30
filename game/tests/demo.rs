@@ -310,7 +310,8 @@ fn the_game_data_has_no_mistakes() {
     let (checked, errors) = check_all(&mut app.world);
     let errors: Vec<String> = errors.iter().map(|e| e.to_string()).collect();
     assert_eq!(errors, Vec::<String>::new());
-    assert_eq!(checked, 84); // three atlases, two of animations, 76 prefabs, two levels and input.yaml
+    // Three atlases, two of animations, 76 prefabs, two levels, two of inputs, the constants.
+    assert_eq!(checked, 86);
 }
 
 #[test]

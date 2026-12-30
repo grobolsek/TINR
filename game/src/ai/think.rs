@@ -5,9 +5,8 @@ use tinr_engine::bevy_ecs::query::QueryData;
 use tinr_engine::prelude::*;
 
 use super::brain::{Brain, Mode};
-use super::eyes::{Eyes, SAME_HEIGHT, Solid};
+use super::eyes::{Eyes, Solid};
 use super::pathfinding::follow::Pathfinder;
-use crate::GRAVITY;
 use crate::characters::facing::Facing;
 use crate::characters::player::Player;
 use crate::characters::runner::Runner;
@@ -16,6 +15,7 @@ use crate::combat::attacks::throwing::aiming::{Throw, target};
 use crate::combat::attacks::throwing::flight::Thrown;
 use crate::combat::attacks::throwing::throw::{Thrower, throw};
 use crate::combat::weapon::Weapon;
+use crate::constants::Constants;
 
 /// What it takes to think: what an enemy decides about, and what it senses.
 #[derive(QueryData)]
@@ -34,8 +34,10 @@ pub struct Thinker {
 }
 
 /// System (Decide, before anything reads the Intent).
+#[allow(clippy::too_many_arguments)] // it senses a lot
 pub fn think(
     time: Res<Time>,
+    constants: Res<Constants>,
     players: Query<(&GlobalTransform, &Grounded, &Velocity), With<Player>>,
     solids: Query<Solid>,
     held: Query<(&Weapon, &Body, &ChildOf)>,
@@ -44,6 +46,7 @@ pub fn think(
     mut commands: Commands,
 ) {
     let dt = time.dt as f32;
+    let around = Vec2::splat(constants.ai.look_around);
     let player = players.iter().next().map(|(t, g, v)| (t.pos, g.on_ground, v.v));
 
     for mut enemy in &mut enemies {
@@ -86,7 +89,7 @@ pub fn think(
             if let Some((_, collider, lies)) = mine {
                 // Its tip is in the ground.
                 let along = Vec2::from_angle(lies.rot) * collider.half_size(lies.scale).x;
-                let eyes = Eyes::new(at, half, Vec2::splat(200.0), solids.iter());
+                let eyes = Eyes::new(at, half, around, &constants, solids.iter());
                 enemy.go_to(&eyes, lies.pos + along - Vec2::new(0.0, half.y), true);
             }
             continue;
@@ -100,7 +103,8 @@ pub fn think(
             enemy.brain.give_up();
             continue;
         };
-        let eyes = Eyes::new(at, half, enemy.brain.sight.max(Vec2::splat(200.0)), solids.iter());
+        let reach = enemy.brain.sight.max(around);
+        let eyes = Eyes::new(at, half, reach, &constants, solids.iter());
         let sees = near && eyes.look(at, player).is_none();
         enemy.brain.remembers =
             if sees { enemy.brain.memory } else { (enemy.brain.remembers - dt).max(0.0) };
@@ -110,7 +114,8 @@ pub fn think(
         }
 
         let to = player - at;
-        let on_its_head = to.x.abs() < 2.0 * half.x && (to.y - 2.0 * half.y).abs() < SAME_HEIGHT;
+        let on_its_head =
+            to.x.abs() < 2.0 * half.x && (to.y - 2.0 * half.y).abs() < constants.ai.same_height;
         if on_its_head && on_ground {
             // Nothing to hit there. Down again, the way it looks, if there is no wall.
             if eyes.wall_ahead(enemy.facing.dir) {
@@ -125,9 +130,12 @@ pub fn think(
         let can_hit = match weapon.filter(|_| enemy.throws) {
             // A throw: if there is one that gets there, with nothing in its way.
             Some((weapon, body, _)) => {
-                let target = target(player, velocity, |a, b| eyes.look(a, b).map(|hit| hit.point));
-                Throw::at(&target, at, weapon.throw_speed, GRAVITY * body.gravity_scale, dt)
-                    .is_some_and(|throw| eyes.are_free(&throw.path()))
+                let look = |a, b| eyes.look(a, b).map(|hit| hit.point);
+                let target = target(player, velocity, &constants, look);
+                let pull = constants.world.gravity * body.gravity_scale;
+                let numbers = &constants.throwing;
+                Throw::at(&target, at, weapon.throw_speed, pull, dt, numbers.longest_throw)
+                    .is_some_and(|throw| eyes.are_free(&throw.path(numbers.path_step)))
             }
             // A strike does not reach a player who stands on something higher or lower;
             // one in the air comes down again.
@@ -158,7 +166,8 @@ impl ThinkerItem<'_, '_> {
         if let Some(finder) = &mut self.finder {
             finder.goal = Some(place); // follow_ways does the rest
             // Next to the player, not onto its head.
-            finder.keep_off = if self.brain.mode == Mode::Chase { 2.0 * eyes.half.x } else { 0.0 };
+            let beside = eyes.constants.pathfinding.keep_off * 2.0 * eyes.half.x;
+            finder.keep_off = if self.brain.mode == Mode::Chase { beside } else { 0.0 };
             return;
         }
         self.go_straight_to(eyes, place, stands);

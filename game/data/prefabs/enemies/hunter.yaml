@@ -4,7 +4,7 @@ extends: enemies/red
 name: hunter
 components:
   Pathfinder: {longest_way: 8}   # in seconds; where it sees the player, 4 are nearly always enough
-  Runner: {run_speed: 200}   # slower than the player, but fast enough for every jump of the map
+  Runner: {run_speed: 200, air_jumps: 1}   # slower than the player, but fast enough for every jump of the map
   Brain: {sight: [500, 260], memory: 15}
   Animator: {clips: {idle: green_idle, run: green_run, jump: green_jump, attack: green_attack}}
   Sprite: {atlas: ninjas, region: green_idle_0}

@@ -20,26 +20,26 @@ in `game/src/ai/pathfinding/`: `mover.rs`, `way_map.rs` and `follow.rs`.
 
 First with `air_jumps: 0`: nothing changes and all tests still pass. A good commit.
 
-- [ ] `Mover` gets `air_jumps` (hunters with an equal `Mover` share a graph).
-- [ ] `jump: bool` becomes a number of jumps (0, 1, 2) in `Move` and `Step`. Where `ways`
+- [x] `Mover` gets `air_jumps` (hunters with an equal `Mover` share a graph).
+- [x] `jump: bool` becomes a number of jumps (0, 1, 2) in `Move` and `Step`. Where `ways`
       is built, try the fewest first.
 
 Then the second jump:
 
-- [ ] One rule for when it happens, e.g. "in the air and no longer rising". `try_move`
+- [x] One rule for when it happens, e.g. "in the air and no longer rising". `try_move`
       (imagined) and `follow_ways` (real) must use exactly the same one.
-- [ ] `highest_jump` counts both jumps.
-- [ ] `reach`: its `1.2` is about the seconds in the air. A double jump takes about 1.35;
+- [x] `highest_jump` counts both jumps.
+- [x] `reach`: its `1.2` is about the seconds in the air. A double jump takes about 1.35;
       2.0 worked.
-- [ ] `follow_ways`: handle "in the air with a jump left" before the "walk to where the
+- [x] `follow_ways`: handle "in the air with a jump left" before the "walk to where the
       jump begins" branch, or it steers backwards in the air.
-- [ ] `Runner: {run_speed: 200, air_jumps: 1}` in `prefabs/enemies/hunter.yaml`.
+- [x] `Runner: {run_speed: 200, air_jumps: 1}` in `prefabs/enemies/hunter.yaml`.
 
 Tests:
 
 - `every_move_in_the_graph_works_in_the_game` shows whether the two rules are the same.
-- `a_hunter_goes_away_from_the_player_if_that_is_the_way` will fail: it now jumps over the
-  220 px wall. Make the wall higher, or set `air_jumps` to 0 there.
+- `a_hunter_goes_away_from_the_player_if_that_is_the_way` would fail: it now jumps over the
+  220 px wall. `air_jumps` is 0 there.
 
 Cost on the ruins map: startup with the graphs went from about 50 to 116 ms (release),
 once per level load.

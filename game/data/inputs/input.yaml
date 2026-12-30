@@ -1,5 +1,6 @@
 # Which keys trigger which action. Key names are lowercase:
 # a-z, key0-key9, space, left, right, up, down, f1-f12, mouse_left, mouse_right.
+extends: [dev]   # adds the keys of dev.yaml; without this line there are none for development
 bindings:
   move_left:  [a, left]
   move_right: [d, right]
@@ -8,4 +9,5 @@ bindings:
   attack:     [mouse_left]
   drag:       [e]             # hold it with the mouse on the ball of the test room
   throw:      [mouse_right]   # throws the spear at the mouse; go there to get it back
-  toggle_hitboxes: [key0]   # show or hide the colliders, even while paused
+  pause:      [p]             # and again to go on
+  restart:    [r]             # the level from the start, also when the player is dead

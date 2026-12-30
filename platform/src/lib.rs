@@ -345,7 +345,7 @@ fn draw_hud(hud: Res<Hud>) {
     }
 }
 
-/// The toggle_hitboxes action (input.yaml) shows or hides the hitboxes.
+/// The toggle_hitboxes action (inputs/dev.yaml) shows or hides the hitboxes.
 fn toggle_debug(raw: Res<RawInput>, bindings: Res<InputBindings>, mut debug: ResMut<DebugDraw>) {
     if bindings.just_pressed(&raw, "toggle_hitboxes") {
         debug.hitboxes = !debug.hitboxes;

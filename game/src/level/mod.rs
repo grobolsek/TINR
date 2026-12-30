@@ -1,7 +1,8 @@
 //! The level that is played: loading it, and what happens in it (points, new enemies,
-//! the ball).
+//! the ball, pausing).
 
 pub mod circle;
+pub mod controls;
 pub mod load;
 pub mod map_check;
 pub mod plugin;

@@ -22,6 +22,7 @@ makes the game:
 # inputs/dev.yaml
 bindings:
   toggle_hitboxes: [key0]
+  toggle_fps:      [key9]
 ```
 
 Without the line `extends: [dev]` in `input.yaml` these keys do nothing.
@@ -45,6 +46,7 @@ Without the line `extends: [dev]` in `input.yaml` these keys do nothing.
 | `pause`                                        | stops the game, and lets it go on. What is pressed in between is forgotten |
 | `restart`                                      | starts the level again, also while paused or when the player is dead |
 | `toggle_hitboxes`                              | shows or hides the colliders; works every frame, even while paused |
+| `toggle_fps`                                   | shows or hides how many frames a second are drawn; also while paused |
 
 Any other action name is allowed: it fires `Input.<name>` on the player when
 pressed, for game code to listen to.

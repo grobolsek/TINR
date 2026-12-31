@@ -4,12 +4,15 @@ use bevy_ecs::prelude::*;
 
 use crate::Vec2;
 
-/// What extra the platform draws on top of the game. The toggle_hitboxes action (inputs/dev.yaml) toggles `hitboxes`.
+/// What extra the platform draws on top of the game. The actions toggle_hitboxes and
+/// toggle_fps (inputs/dev.yaml) turn them on and off.
 #[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct DebugDraw {
     /// Collider outlines: green for bodies, cyan for colliders without a Body,
     /// yellow for sensors.
     pub hitboxes: bool,
+    /// How many frames a second are drawn, at the top in the middle.
+    pub fps: bool,
 }
 
 /// Lines the game wants to show over the picture, in world coordinates: the way an

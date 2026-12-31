@@ -21,7 +21,8 @@ run(config, |app| {
 1. It writes which keys are down and where the mouse is into the engine's `RawInput`.
 2. It lets the engine compute the frame: `app.frame(dt)`.
 3. In the phase `Render` it draws: first the sprites, then the colliders if they are shown,
-   and over everything the `Hud`: text top-left, pictures top-right.
+   over that the `Hud` (text top-left, pictures top-right), and the frames a second if they
+   are shown (top, in the middle).
 
 ## Options
 

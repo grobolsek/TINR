@@ -20,6 +20,7 @@ cargo test --workspace                   # all the tests
 | P | pause, and go on |
 | R | start the level again |
 | 0 (the number row) | show or hide the colliders ([a key for development](game/data/inputs/input.md#keys-for-development)) |
+| 9 (the number row) | show or hide the frames a second (a key for development too) |
 
 ## The three parts
 

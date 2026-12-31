@@ -63,7 +63,7 @@ pub fn run(config: Config, setup: impl FnOnce(&mut App) + 'static) {
         app.world.init_resource::<DebugDraw>();
         app.world.init_resource::<Textures>();
         app.add_systems(phase::Update, toggle_debug);
-        app.add_systems(phase::Render, (draw_sprites, draw_hitboxes, draw_hud).chain());
+        app.add_systems(phase::Render, (draw_sprites, draw_hitboxes, draw_hud, show_fps).chain());
         setup(&mut app);
         report_data_errors(&mut app.world);
 
@@ -368,10 +368,40 @@ fn draw_hud(hud: Res<Hud>, atlases: Res<Atlases>, mut textures: ResMut<Textures>
     }
 }
 
-/// The toggle_hitboxes action (inputs/dev.yaml) shows or hides the hitboxes.
+/// Counts the frames of half a second: the time of a single one jumps around too much
+/// to read.
+#[derive(Default)]
+struct FpsCounter {
+    frames: u32,
+    /// When it began to count, in seconds since the start.
+    since: f64,
+    /// What came out of the last count.
+    fps: f64,
+}
+
+/// How many frames a second are drawn, at the top in the middle. It also counts while it
+/// is hidden, so that the number is right as soon as it is shown.
+fn show_fps(debug: Res<DebugDraw>, mut counter: Local<FpsCounter>) {
+    counter.frames += 1;
+    let now = get_time(); // real time, not the game's: that stands still while paused
+    let seconds = now - counter.since;
+    if seconds >= 0.5 {
+        *counter = FpsCounter { frames: 0, since: now, fps: counter.frames as f64 / seconds };
+    }
+    if debug.fps {
+        let text = format!("{:.0} fps", counter.fps);
+        let left = (screen_width() - measure_text(&text, None, 28, 1.0).width) / 2.0;
+        draw_text(&text, left, 28.0, 28.0, WHITE);
+    }
+}
+
+/// The actions of inputs/dev.yaml: show or hide the hitboxes, and the frames a second.
 fn toggle_debug(raw: Res<RawInput>, bindings: Res<InputBindings>, mut debug: ResMut<DebugDraw>) {
     if bindings.just_pressed(&raw, "toggle_hitboxes") {
         debug.hitboxes = !debug.hitboxes;
+    }
+    if bindings.just_pressed(&raw, "toggle_fps") {
+        debug.fps = !debug.fps;
     }
 }
 

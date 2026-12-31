@@ -22,6 +22,7 @@ In the game (the keys are in [`inputs/input.yaml`](data/inputs/input.md)):
 | P | pause, and go on |
 | R | start the level again |
 | 0 (the number row) | show or hide the colliders, and the ways of the enemies that have a Pathfinder. Only with [`extends: [dev]`](data/inputs/input.md#keys-for-development) |
+| 9 (the number row) | show or hide how many frames a second are drawn, counted over half a second. Also only with `extends: [dev]` |
 
 ## Checking and hot reload
 

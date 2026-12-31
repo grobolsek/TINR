@@ -2,3 +2,4 @@
 # input.yaml extends this file.
 bindings:
   toggle_hitboxes: [key0]   # show or hide the colliders, even while paused
+  toggle_fps:      [key9]   # show or hide how many frames a second are drawn

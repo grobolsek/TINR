@@ -31,7 +31,7 @@ impl Plugin for GamePlugin {
         app.add_systems(phase::Startup, set_gravity.after(LoadSettings));
         let mut bus = app.world.resource_mut::<EventBus>();
         bus.observe("DataReloaded", |world, _| set_gravity(world));
-        app.world.insert_resource(DebugDraw { hitboxes: true });
+        app.world.insert_resource(DebugDraw { hitboxes: true, fps: true });
         app.add_plugin(characters::plugin::CharactersPlugin);
         app.add_plugin(combat::plugin::CombatPlugin);
         app.add_plugin(ai::plugin::AiPlugin);

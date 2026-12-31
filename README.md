@@ -14,6 +14,7 @@ cargo test --workspace                   # all the tests
 | A, D or the arrows | run |
 | W, up or space | jump, and once more in the air |
 | S or down | fall faster |
+| left shift | dash the way you look, also in the air; then it takes a while until the next one |
 | left click | attack, to the side the mouse is on |
 | right click | throw the spear at the mouse; go there to get it back |
 | P | pause, and go on |

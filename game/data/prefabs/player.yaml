@@ -3,6 +3,11 @@ extends: characters/base
 name: player
 components:
   Runner: {air_jumps: 1}
+  Dash: {
+    dash_range: 200,
+    dash_time: 0.2,
+    dash_cooldown: 2,
+  }
   Player: {}
   PlayerControlled: {}
   Collider: {layer: Player}   # merged over the base: shape and size stay

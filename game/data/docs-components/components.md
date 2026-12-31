@@ -42,6 +42,7 @@ The first three groups, and `PlayerControlled`, `Intent` and `MoveSpeed`, are in
 | [`PlayerControlled`](intent.md), [`Intent`](intent.md), [`MoveSpeed`](intent.md) | steered by the keys |
 | [`Player`](player-enemy.md), [`Enemy`](player-enemy.md) | what it is |
 | [`Runner`](runner.md) | runs and jumps, also in the air |
+| [`Dash`](dash.md) | a short, fast move with a cooldown |
 | [`Facing`](facing.md) | looks left or right |
 | [`Health`](health.md) | how much it can take |
 | [`Respawns`](respawns.md) | comes back when it is killed |

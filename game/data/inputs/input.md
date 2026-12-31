@@ -38,6 +38,7 @@ Without the line `extends: [dev]` in `input.yaml` these keys do nothing.
 | `move_left`, `move_right`, `move_up`, `move_down` | the player's Intent |
 | `jump`                                         | `Input.jump` event: the player jumps |
 | `fast_fall`                                    | the player's `Runner` falls faster while held in the air |
+| `dash`                                         | `Input.dash` event: the player dashes the way it faces |
 | `drag`                                         | drags the Circle |
 | `attack`                                       | the player attacks with what it holds |
 | `throw`                                        | the player throws what it holds at the mouse |

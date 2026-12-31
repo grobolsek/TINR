@@ -3,6 +3,7 @@
 //! by `ai`.
 
 pub mod animation;
+pub mod dash;
 pub mod enemy;
 pub mod facing;
 pub mod player;

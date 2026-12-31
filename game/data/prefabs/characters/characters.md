@@ -24,9 +24,9 @@ children:
     components: {Collider: {layer: EnemyWeapon, mask: [Player]}}
 ```
 
-The player adds `Player`, `PlayerControlled` (the keys fill its Intent), the
-`Player` collider layer, its hand, its picture and a spear. A new enemy is a new
-file in `enemies/` and a line in the level.
+The player adds `Player`, `PlayerControlled` (the keys fill its Intent),
+[`Dash`](../../docs-components/dash.md), the `Player` collider layer, its hand, its
+picture and a spear. A new enemy is a new file in `enemies/` and a line in the level.
 
 There are three, and each thinks in its own way. What makes them different is only
 which components they have (besides the [`Brain`](../../docs-components/brain.md) that all three have):

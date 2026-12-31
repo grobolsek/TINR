@@ -36,8 +36,9 @@ for in the level:
 | `TRIPS`  | a runner is stopped where two solids of the same height meet: put a `road` over them |
 | `hard`   | only a hint: very few of the jumps it tried get there |
 
-It jumps only once per try, never a second time in the air. So a place that takes a
-double jump is reported as `NOBODY`, or as a `TRAP` if that is the only way out.
+It jumps only once per try, never a second time in the air, and it never dashes. So a
+place that takes a double jump or a [dash](../docs-components/dash.md) is reported as
+`NOBODY`, or as a `TRAP` if that is the only way out.
 
 `ok` in every line means there is nothing to do. It takes some ten seconds on
 `ruins`, and its exit code is 1 if there is something.

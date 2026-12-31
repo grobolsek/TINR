@@ -14,5 +14,6 @@ components:
   Hand: {}   # where it holds its weapon: the animation moves it
   Animator: {clips: {idle: blue_idle, run: blue_run, jump: blue_jump, attack: blue_stab, throw: blue_throw}}
   Sprite: {atlas: chars, region: blue_idle_0, size: [64, 64], layer: 1}
+  Iframes: {time: 0.2}
 children:
   - prefab: items/spear

@@ -5,6 +5,7 @@ use tinr_engine::prelude::*;
 
 use super::facing::Facing;
 use super::runner::Runner;
+use crate::combat::health::Iframes;
 
 /// Can dash. Needs a Runner and Facing too. Every setting comes from data; none has a
 /// default, so leaving one out is reported.
@@ -19,6 +20,7 @@ pub struct Dash {
     pub dash_cooldown: f32,
     /// A dash was asked for, and move_dash has not looked at it yet. Set by input
     /// (the player); state, so it is not in data.
+    pub iframes: f32,
     #[serde(skip)]
     pub asked: bool,
     /// Seconds until it can dash again.
@@ -47,15 +49,19 @@ pub fn buffer_dash(world: &mut World, ev: &mut GameEvent) {
 /// that was asked for if the cooldown is over, and keep up its speed until it ends.
 pub fn move_dash(
     time: Res<Time>,
-    mut dashers: Query<(&mut Dash, &Runner, &Facing, &mut Velocity)>,
+    mut dashers: Query<(&mut Dash, &Runner, &Facing, &mut Velocity, Option<&mut Iframes>)>,
 ) {
     let dt = time.dt as f32;
-    for (mut dasher, runner, facing, mut vel) in &mut dashers {
+    for (mut dasher, runner, facing, mut vel, mut iframes) in &mut dashers {
         dasher.dash_cooldown_left = (dasher.dash_cooldown_left - dt).max(0.0);
 
         if dasher.asked && dasher.ticks_left.is_none() && dasher.dash_cooldown_left == 0.0 {
             // Whole ticks, and the speed that covers the range in exactly that many.
             let ticks = (dasher.dash_time / dt).round().max(1.0);
+
+            if let Some(mut iframes) = iframes {
+                iframes.left = iframes.left.max((ticks + 1.0) * dt);
+            }
             dasher.ticks_left = Some(ticks as u32);
             dasher.speed = dasher.dash_range / (ticks * dt);
             dasher.dir = facing.dir.signum(); // turning halfway does not bend it

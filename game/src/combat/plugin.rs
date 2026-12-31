@@ -8,7 +8,7 @@ use super::attacks::melee::{start_attack, weapon_hits};
 use super::attacks::throwing::flight::{thrown_hits, turn_thrown};
 use super::attacks::throwing::throw::{Thrower, release, start_throw};
 use super::hand::{Hand, hand_from_frame, hold_weapon};
-use super::health::Health;
+use super::health::{Health, Iframes, count_down_iframes};
 use super::weapon::Weapon;
 use crate::characters::facing::turn_to_intent;
 use crate::characters::runner::move_runner;
@@ -20,6 +20,7 @@ impl Plugin for CombatPlugin {
         app.register_component::<Hand>("Hand");
         app.register_component::<Weapon>("Weapon");
         app.register_component::<Health>("Health");
+        app.register_component::<Iframes>("Iframes");
         app.register_component::<Thrower>("Thrower");
         app.add_systems(
             phase::Decide,
@@ -32,7 +33,7 @@ impl Plugin for CombatPlugin {
             ),
         );
         app.add_systems(phase::Simulate, turn_thrown.after(integrate));
-        app.add_systems(phase::Gameplay, (weapon_hits, thrown_hits).chain());
+        app.add_systems(phase::Gameplay, (count_down_iframes, weapon_hits, thrown_hits).chain());
 
         let mut bus = app.world.resource_mut::<EventBus>();
         bus.observe("Input.attack", start_attack);

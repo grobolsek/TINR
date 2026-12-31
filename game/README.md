@@ -10,7 +10,7 @@ is YAML, in `data/`.
 | Folder in `src/` | |
 |------------------|-|
 | `characters/` | what the player and the enemies share: running, jumping, turning, which animation plays; and the player's dash |
-| `combat/` | hands, weapons, health; every kind of attack is in `attacks/` (`melee`, `throwing/`) |
+| `combat/` | hands, weapons, health, the safe moment after a hit; every kind of attack is in `attacks/` (`melee`, `throwing/`) |
 | `ai/` | how enemies decide what to do; finding the way with A* is in `pathfinding/` |
 | `level/` | loading the level, points, the hearts on screen, enemies that come back, pause and restart, `check-map` |
 | `constants.rs` | the numbers of all these rules, read from `data/constants/` |
@@ -81,7 +81,7 @@ Saving one of the files while the game runs starts the level again with it. More
 |------------------|-|
 | `demo.rs` | running and jumping in the test room; the data has no mistakes |
 | `dash.rs` | the dash: how far, its cooldown, in the air |
-| `combat.rs` | attacks, throwing the spear, the red enemy |
+| `combat.rs` | attacks, throwing the spear, the red enemy, being safe after a hit |
 | `enemies.rs` | the hunter and the thrower |
 | `controls.rs` | pause and restart |
 | `hearts.rs` | the player's hearts |

@@ -28,8 +28,9 @@ fn hearts(app: &mut App) -> String {
 fn a_hit_empties_a_heart_and_a_restart_fills_them() {
     let mut app = play();
     assert_eq!(hearts(&mut app), "###");
+    let player = player(&mut app);
+    app.world.entity_mut(player).remove::<Iframes>(); // three hits in a row all count
     for left in ["##-", "#--", "---"] {
-        let player = player(&mut app);
         damage(&mut app.world, player, player, 1.0);
         assert_eq!(hearts(&mut app), left);
     }

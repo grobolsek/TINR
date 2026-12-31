@@ -2,7 +2,9 @@
 //! room, far above its floor, on a small floor of its own.
 
 use tinr_engine::prelude::*;
+use tinr_game::combat::attacks::melee::attack;
 use tinr_game::combat::attacks::throwing::flight::Thrown;
+use tinr_game::combat::health::damage;
 use tinr_game::prelude::*;
 
 /// The y at which a character (64 high) stands on the test floor.
@@ -309,6 +311,44 @@ fn an_enemy_that_sees_the_player_walks_up_and_attacks_until_it_is_dead() {
     assert!(lost[1] - lost[0] > 60, "it rests between attacks: {lost:?}");
     assert!(app.world.get_entity(player).is_err());
     assert_eq!(mode(&app, e), Mode::Idle, "nobody left to chase");
+}
+
+/// Both strike the player in the same tick.
+fn both_attack(app: &mut App, enemies: [Entity; 2]) {
+    for e in enemies {
+        assert!(attack(&mut app.world, e));
+    }
+    frames(app, 40); // an attack takes 0.42 s
+}
+
+#[test]
+fn two_enemies_at_once_take_only_one_heart() {
+    let (mut app, player) = arena();
+    let enemies = [dummy(&mut app, -45.0), dummy(&mut app, 45.0)];
+    app.world.get_mut::<Facing>(enemies[0]).unwrap().dir = 1.0; // the other looks left already
+    frames(&mut app, 5);
+    both_attack(&mut app, enemies);
+    assert_eq!(hp(&app, player), 2.0);
+    both_attack(&mut app, enemies);
+    assert_eq!(hp(&app, player), 1.0, "the next attack hurts again");
+
+    app.world.entity_mut(player).remove::<Iframes>();
+    app.world.get_mut::<Health>(player).unwrap().hp = 3.0;
+    both_attack(&mut app, enemies);
+    assert_eq!(hp(&app, player), 1.0, "without Iframes both of them hurt");
+}
+
+#[test]
+fn a_hit_makes_the_player_safe_only_for_a_moment() {
+    let (mut app, player) = arena();
+    let ticks = (app.world.get::<Iframes>(player).unwrap().time * 60.0).round() as u32;
+    damage(&mut app.world, player, player, 1.0);
+    frames(&mut app, ticks - 2);
+    damage(&mut app.world, player, player, 1.0);
+    assert_eq!(hp(&app, player), 2.0, "still safe");
+    frames(&mut app, 4);
+    damage(&mut app.world, player, player, 1.0);
+    assert_eq!(hp(&app, player), 1.0, "not any more, and the hit before did not prolong it");
 }
 
 #[test]

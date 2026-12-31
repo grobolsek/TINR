@@ -48,7 +48,7 @@ pub mod prelude {
     pub use crate::characters::player::Player;
     pub use crate::characters::runner::Runner;
     pub use crate::combat::hand::Hand;
-    pub use crate::combat::health::Health;
+    pub use crate::combat::health::{Health, Iframes};
     pub use crate::combat::weapon::{Weapon, held_weapon};
     pub use crate::constants::Constants;
     pub use crate::level::circle::Circle;

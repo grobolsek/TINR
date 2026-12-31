@@ -45,6 +45,7 @@ The first three groups, and `PlayerControlled`, `Intent` and `MoveSpeed`, are in
 | [`Dash`](dash.md) | a short, fast move with a cooldown |
 | [`Facing`](facing.md) | looks left or right |
 | [`Health`](health.md) | how much it can take |
+| [`Iframes`](iframes.md) | safe for a moment after a hit |
 | [`Respawns`](respawns.md) | comes back when it is killed |
 
 ## Fighting

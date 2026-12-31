@@ -1,4 +1,4 @@
-//! Input actions. inputs/input.yaml turns raw keys into named actions (ActionState);
+//! Input actions. settings/inputs/input.yaml turns raw keys into named actions (ActionState);
 //! the player's actions become its Intent and "Input.<action>" events, once per
 //! tick.
 //!
@@ -23,11 +23,11 @@ use crate::runtime::log::Log;
 use crate::scene::transform::{Velocity, integrate};
 
 /// The folder of the input files, in the data folder.
-pub const INPUTS: &str = "inputs";
+pub const INPUTS: &str = "settings/inputs";
 /// The one that is used, without ".yaml". The others only count if it extends them.
 const MAIN: &str = "input";
 
-/// Which keys trigger which action, from inputs/input.yaml in the data folder.
+/// Which keys trigger which action, from settings/inputs/input.yaml in the data folder.
 #[derive(Resource, Debug, Default)]
 pub struct InputBindings {
     pub actions: BTreeMap<String, Vec<String>>,
@@ -79,7 +79,7 @@ pub struct MoveSpeed {
     pub speed: f32,
 }
 
-/// Reads inputs/`file`.yaml with everything it extends, without using it yet.
+/// Reads settings/inputs/`file`.yaml with everything it extends, without using it yet.
 pub fn read_bindings(
     world: &mut World,
     file: &str,

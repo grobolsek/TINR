@@ -6,4 +6,4 @@
 Circle: {}
 ```
 
-No fields. While the [`drag`](../inputs/input.md) action (E) is held on it, it follows the mouse.
+No fields. While the [`drag`](../settings/inputs/input.md) action (E) is held on it, it follows the mouse.

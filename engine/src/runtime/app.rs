@@ -185,7 +185,18 @@ impl App {
     /// The resource `T` is read from a data file, `rules.yaml` here, before the level is
     /// loaded and again when the file changes: `app.register_settings::<Rules>("rules")`.
     pub fn register_settings<T: Resource + DeserializeOwned>(&mut self, path: &str) -> &mut Self {
-        settings::register::<T>(self, path);
+        settings::register::<T>(self, path, None);
+        self
+    }
+
+    /// The same, but what is in the file `user` counts more than what is in `path`. That
+    /// file has only the settings that are different, and does not have to be there.
+    pub fn register_user_settings<T: Resource + DeserializeOwned>(
+        &mut self,
+        path: &str,
+        user: &str,
+    ) -> &mut Self {
+        settings::register::<T>(self, path, Some(user));
         self
     }
 

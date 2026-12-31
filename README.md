@@ -19,7 +19,7 @@ cargo test --workspace                   # all the tests
 | right click | throw the spear at the mouse; go there to get it back |
 | P | pause, and go on |
 | R | start the level again |
-| 0 (the number row) | show or hide the colliders ([a key for development](game/data/inputs/input.md#keys-for-development)) |
+| 0 (the number row) | show or hide the colliders ([a key for development](game/data/settings/inputs/input.md#keys-for-development)) |
 | 9 (the number row) | show or hide the frames a second (a key for development too) |
 
 ## The three parts
@@ -44,7 +44,8 @@ An arrow means "uses". The engine knows nothing about the other two.
 | run it in other ways, check the files | [Running and checking](game/running.md) |
 | change the map | [Building the map](game/data/levels/building-the-map.md) |
 | change the player or an enemy, or add one | [Characters](game/data/prefabs/characters/characters.md) |
-| change a key | [Input](game/data/inputs/input.md) |
+| change vsync, the FPS limit, fullscreen, also only for yourself | [Settings](game/data/settings/settings.md) |
+| change a key | [Input](game/data/settings/inputs/input.md) |
 | change gravity and other numbers of the rules | [Constants](game/data/constants/constants.md) |
 
 Every page is next to what it describes; the [game's README](game/README.md) lists them all.

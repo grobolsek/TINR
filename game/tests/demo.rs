@@ -2,6 +2,7 @@
 
 use tinr_engine::prelude::*;
 use tinr_engine::runtime::determinism::checksum;
+use tinr_engine::runtime::user_settings::UserSettingsPlugin;
 use tinr_engine::scene::level::check_all;
 use tinr_game::prelude::*;
 
@@ -307,11 +308,13 @@ fn the_platform_is_reached_from_the_box_not_from_the_floor() {
 fn the_game_data_has_no_mistakes() {
     let mut app = App::new(60);
     app.add_plugin(DefaultPlugins).add_plugin(GamePlugin);
+    app.add_plugin(UserSettingsPlugin); // as the platform does it
     let (checked, errors) = check_all(&mut app.world);
     let errors: Vec<String> = errors.iter().map(|e| e.to_string()).collect();
     assert_eq!(errors, Vec::<String>::new());
-    // Three atlases, two of animations, 76 prefabs, two levels, two of inputs, the constants.
-    assert_eq!(checked, 87);
+    // Three atlases, two of animations, 76 prefabs, two levels, two of inputs, the constants,
+    // the settings.
+    assert_eq!(checked, 88);
 }
 
 #[test]

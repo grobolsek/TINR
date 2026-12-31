@@ -15,19 +15,19 @@
 | `--seed 7`                                       | a different random seed |
 | `--aim x,y`                                      | put the mouse at that point |
 
-In the game (the keys are in [`inputs/input.yaml`](data/inputs/input.md)):
+In the game (the keys are in [`settings/inputs/input.yaml`](data/settings/inputs/input.md)):
 
 | Key | |
 |-----|-|
 | P | pause, and go on |
 | R | start the level again |
-| 0 (the number row) | show or hide the colliders, and the ways of the enemies that have a Pathfinder. Only with [`extends: [dev]`](data/inputs/input.md#keys-for-development) |
+| 0 (the number row) | show or hide the colliders, and the ways of the enemies that have a Pathfinder. Only with [`extends: [dev]`](data/settings/inputs/input.md#keys-for-development) |
 | 9 (the number row) | show or hide how many frames a second are drawn, counted over half a second. Also only with `extends: [dev]` |
 
 ## Checking and hot reload
 
 - `cargo run -p tinr_game -- --check` checks every file and exits:
-  `87 files checked, 0 mistakes`. Every mistake is printed as `file:line: what`.
+  `88 files checked, 0 mistakes`. Every mistake is printed as `file:line: what`.
 - The game checks everything at startup too, and prints the mistakes in the terminal.
 - While the game runs, saving any YAML file in `game/data/` reloads the data and restarts
   the room. If the new data has a mistake, it is printed and the game keeps

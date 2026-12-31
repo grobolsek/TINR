@@ -14,15 +14,20 @@ run(config, |app| {
 });
 ```
 
-`Config` has the window's title and size, and the number of ticks a second (`fixed_hz`).
+`Config` has the window's title and the number of ticks a second (`fixed_hz`). The size of the
+window, vsync, the FPS limit and what is shown over the game are
+[settings](../game/data/settings/settings.md): the platform reads them before it opens the
+window, and does what they say.
 
 ## What it does in every frame
 
 1. It writes which keys are down and where the mouse is into the engine's `RawInput`.
 2. It lets the engine compute the frame: `app.frame(dt)`.
-3. In the phase `Render` it draws: first the sprites, then the colliders if they are shown,
+3. In the phase `Update` it does what the settings say, if one has changed.
+4. In the phase `Render` it draws: first the sprites, then the colliders if they are shown,
    over that the `Hud` (text top-left, pictures top-right), and the frames a second if they
    are shown (top, in the middle).
+5. It waits, if there would be more frames a second than `max_fps`.
 
 ## Options
 

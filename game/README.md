@@ -34,7 +34,6 @@ More: [Characters](data/prefabs/characters/characters.md).
 ```
 data/
 ├── constants/          the numbers of the rules: gravity, how long a throw takes...
-├── inputs/             which keys trigger which action; dev.yaml: those for development
 ├── levels/             what is spawned, and where
 ├── prefabs/            entity templates
 │   ├── camera.yaml     follows the player through a level bigger than the window
@@ -43,6 +42,9 @@ data/
 │   ├── items/          things characters hold (spear, sword)
 │   ├── ruins/          the pieces of the big map, with scenery/ and far/ (background)
 │   └── world/          walls, floor, platforms
+├── settings/           what whoever plays can set: vsync, FPS limit, fullscreen...
+│   ├── user.yaml       only your own changes; not in git
+│   └── inputs/         which keys trigger which action; dev.yaml: those for development
 ├── atlases/            pictures: one PNG plus a YAML that names its parts
 ├── animations/         frames, their times, hand positions, hit frames
 └── docs-components/    a page for every component
@@ -53,7 +55,8 @@ Each folder has a page that explains its files:
 | Page | What the files say |
 |------|--------------------|
 | [Constants](data/constants/constants.md) | the numbers of the rules |
-| [Input](data/inputs/input.md) | which keys trigger which action, also those for development |
+| [Settings](data/settings/settings.md) | the window, how fast it is drawn, what is shown over the game; your own changes to that |
+| [Input](data/settings/inputs/input.md) | which keys trigger which action, also those for development |
 | [Levels](data/levels/levels.md) | what is spawned, and where |
 | [Prefabs](data/prefabs/prefabs.md) | templates for entities, their children and relations |
 | [Atlases](data/atlases/atlases.md) | pictures: the parts of a PNG, by name |

@@ -1,1 +1,3 @@
 /target
+# Everyone's own settings.
+/game/data/settings/user.yaml

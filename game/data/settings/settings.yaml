@@ -1,0 +1,9 @@
+# Everything whoever plays can set, for everyone. What you want different only for yourself
+# goes in user.yaml next to this file. What each one does: settings.md.
+vsync: off
+max_fps: 0
+window_size: [800, 600]
+fullscreen: true
+hud_scale: 2
+show_fps: true
+show_hitboxes: true

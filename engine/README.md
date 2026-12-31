@@ -51,7 +51,10 @@ Everything is added by a `Plugin`: its components, resources, systems and event 
 
 Numbers that belong to the whole game and not to an entity are a resource with a file of its
 own: `app.register_settings::<Constants>("constants/constants")` reads it before the level is
-loaded, checks it with the other files, and reads it again when it changes.
+loaded, checks it with the other files, and reads it again when it changes. With
+`app.register_user_settings::<T>("all", "user")` a second file can change some of them, and does
+not have to be there. What every game lets its players set is in
+`src/runtime/user_settings.rs`; the platform does what it says.
 
 `use tinr_engine::prelude::*;` brings in what a game needs most.
 

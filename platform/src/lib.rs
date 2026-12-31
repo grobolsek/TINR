@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
 use macroquad::prelude::*;
 use tinr_engine::bevy_ecs::prelude::*;
@@ -19,22 +20,23 @@ use tinr_engine::runtime::app::{App, phase};
 use tinr_engine::runtime::determinism::{Seq, checksum};
 use tinr_engine::runtime::log::Log;
 use tinr_engine::runtime::time::Time;
+use tinr_engine::runtime::user_settings::{UserSettings, UserSettingsPlugin, Vsync};
 use tinr_engine::scene::level::check_all;
 use tinr_engine::scene::transform::{GlobalTransform, PrevGlobal};
 
 pub struct Config {
     pub title: String,
-    pub window_size: (i32, i32),
     pub fixed_hz: u32,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Self { title: "TINR".into(), window_size: (800, 600), fixed_hz: 60 }
+        Self { title: "TINR".into(), fixed_hz: 60 }
     }
 }
 
-/// Opens a window, builds the App with `setup`, and runs one `app.frame()` per screen frame.
+/// Builds the App with `setup`, opens a window as the UserSettings say, and runs one
+/// `app.frame()` per screen frame.
 //
 /// `--frames N` stops after N frames of exactly 1/60 s, `--screenshot out.png`
 /// saves the last frame, `--seed S` seeds the Rng, `--headless` runs without a
@@ -42,7 +44,7 @@ impl Default for Config {
 /// `--keys "d@1-60 space@30"` holds D during frames 1 to 60 and presses Space at
 /// frame 30; `--aim x,y` puts the mouse at that point.
 pub fn run(config: Config, setup: impl FnOnce(&mut App) + 'static) {
-    let Config { title, window_size: (w, h), fixed_hz } = config;
+    let Config { title, fixed_hz } = config;
     let args = Args::parse();
     if args.check {
         return check(setup);
@@ -50,24 +52,20 @@ pub fn run(config: Config, setup: impl FnOnce(&mut App) + 'static) {
     if args.headless {
         return run_headless(&args, fixed_hz, setup);
     }
-    let conf = Conf {
-        window_title: title.to_string(),
-        window_width: w,
-        window_height: h,
-        ..Default::default()
-    };
+    let mut app = App::with_seed(fixed_hz, args.seed);
+    app.world.resource_mut::<Log>().echo = true; // errors show up in the terminal
+    app.world.init_resource::<Textures>();
+    app.add_systems(phase::Update, (apply_settings, toggle_debug).chain());
+    app.add_systems(phase::Render, (draw_sprites, draw_hitboxes, draw_hud, show_fps).chain());
+    setup(&mut app);
+    app.add_plugin(UserSettingsPlugin);
+    report_data_errors(&mut app.world);
+    app.startup(); // before there is a window: it needs the settings
 
+    let conf = window_conf(title, app.world.resource::<UserSettings>());
     macroquad::Window::from_config(conf, async move {
-        let mut app = App::with_seed(fixed_hz, args.seed);
-        app.world.resource_mut::<Log>().echo = true; // errors show up in the terminal
-        app.world.init_resource::<DebugDraw>();
-        app.world.init_resource::<Textures>();
-        app.add_systems(phase::Update, toggle_debug);
-        app.add_systems(phase::Render, (draw_sprites, draw_hitboxes, draw_hud, show_fps).chain());
-        setup(&mut app);
-        report_data_errors(&mut app.world);
-
         let mut frames = 0;
+        let mut limit = FrameLimit { next: Instant::now() };
 
         loop {
             let dt = if args.frames.is_some() { 1.0 / 60.0 } else { get_frame_time() as f64 };
@@ -81,9 +79,78 @@ pub fn run(config: Config, setup: impl FnOnce(&mut App) + 'static) {
                 }
                 break;
             }
+            limit.wait(app.world.resource::<UserSettings>().max_fps);
             next_frame().await;
         }
     });
+}
+
+/// The window that the settings ask for.
+fn window_conf(title: String, settings: &UserSettings) -> Conf {
+    let [width, height] = settings.window_size;
+    // How many turns of the monitor a new picture waits for; -1 is one, but not if it is late.
+    let turns = match settings.vsync {
+        Vsync::Off => 0,
+        Vsync::On => 1,
+        Vsync::Adaptive => -1,
+    };
+    Conf {
+        window_title: title,
+        window_width: width as i32,
+        window_height: height as i32,
+        fullscreen: settings.fullscreen,
+        platform: macroquad::miniquad::conf::Platform {
+            swap_interval: Some(turns),
+            ..Default::default()
+        },
+        ..Default::default()
+    }
+}
+
+/// Keeps the frames from coming faster than max_fps.
+struct FrameLimit {
+    /// When the next frame may be shown.
+    next: Instant,
+}
+
+impl FrameLimit {
+    /// Waits until then. 0 is no limit.
+    fn wait(&mut self, max_fps: u32) {
+        if max_fps == 0 {
+            return;
+        }
+        let now = Instant::now();
+        std::thread::sleep(self.next.saturating_duration_since(now));
+        // From when it should have been, so that waiting a bit too long does not add up.
+        // After a freeze from now: what was missed is not made up for.
+        self.next = self.next.max(now) + Duration::from_secs_f64(1.0 / max_fps as f64);
+    }
+}
+
+/// System (Update, every frame): does what the settings say, at the start and when one of
+/// them changes. Every reload reads them again, also if another file has changed: only a
+/// setting that is different counts, so what was shown or hidden with a key stays.
+fn apply_settings(
+    settings: Res<UserSettings>,
+    mut last: Local<Option<UserSettings>>,
+    mut debug: ResMut<DebugDraw>,
+    mut log: ResMut<Log>,
+) {
+    let now = settings.into_inner();
+    let before = last.replace(now.clone());
+    if before.as_ref().is_none_or(|b| b.show_fps != now.show_fps) {
+        debug.fps = now.show_fps;
+    }
+    if before.as_ref().is_none_or(|b| b.show_hitboxes != now.show_hitboxes) {
+        debug.hitboxes = now.show_hitboxes;
+    }
+    let Some(before) = before else { return }; // the window was opened with the rest
+    if before.fullscreen != now.fullscreen {
+        set_fullscreen(now.fullscreen);
+    }
+    if (before.vsync, before.window_size) != (now.vsync, now.window_size) {
+        log.info("vsync and window_size change when the game is started again");
+    }
 }
 
 /// The middle of the window, in pixels: where the View's center is drawn.
@@ -123,6 +190,7 @@ fn run_headless(args: &Args, fixed_hz: u32, setup: impl FnOnce(&mut App)) {
     let mut app = App::with_seed(fixed_hz, args.seed);
     app.world.resource_mut::<Log>().echo = true;
     setup(&mut app);
+    app.add_plugin(UserSettingsPlugin);
     report_data_errors(&mut app.world);
     let frames = args.frames.unwrap_or(600);
     for frame in 1..=frames {
@@ -154,6 +222,7 @@ fn report_data_errors(world: &mut World) {
 fn check(setup: impl FnOnce(&mut App)) {
     let mut app = App::new(60);
     setup(&mut app);
+    app.add_plugin(UserSettingsPlugin);
     let (checked, errors) = check_all(&mut app.world);
     for e in &errors {
         println!("{e}");
@@ -346,25 +415,31 @@ fn draw_picture(
 }
 
 /// The Hud, over everything else: its lines top-left, its icons top-right.
-fn draw_hud(hud: Res<Hud>, atlases: Res<Atlases>, mut textures: ResMut<Textures>) {
-    // draw_text's y is the text's baseline, so the first line starts at 28, not 0.
+fn draw_hud(
+    hud: Res<Hud>,
+    settings: Res<UserSettings>,
+    atlases: Res<Atlases>,
+    mut textures: ResMut<Textures>,
+) {
+    let scale = settings.hud_scale; // everything here is in pixels of art
+    // draw_text's y is the text's baseline, so the first line starts at 14, not 0.
     for (i, line) in hud.lines.iter().enumerate() {
-        draw_text(line, 12.0, 28.0 + 24.0 * i as f32, 28.0, WHITE);
+        draw_text(line, 6.0 * scale, (14.0 + 12.0 * i as f32) * scale, 14.0 * scale, WHITE);
     }
     // From the corner to the left, so that it does not matter how wide they are.
-    let mut right = screen_width() - 12.0;
+    let mut right = screen_width() - 6.0 * scale;
     for icon in hud.icons.iter().rev() {
         let found = picture(&icon.atlas, &icon.region, &atlases, &mut textures);
         let Some((texture, Region { x, y, w, h })) = found else { continue };
         let (x, y, w, h) = (x as f32, y as f32, w as f32, h as f32);
-        let size = vec2(w, h) * 2.0; // like the characters: one pixel of art is 2 on screen
+        let size = vec2(w, h) * scale;
         let params = DrawTextureParams {
             source: Some(Rect::new(x, y, w, h)),
             dest_size: Some(size),
             ..Default::default()
         };
-        draw_texture_ex(&texture, right - size.x, 12.0, WHITE, params);
-        right -= size.x + 4.0;
+        draw_texture_ex(&texture, right - size.x, 6.0 * scale, WHITE, params);
+        right -= size.x + 2.0 * scale;
     }
 }
 
@@ -381,7 +456,7 @@ struct FpsCounter {
 
 /// How many frames a second are drawn, at the top in the middle. It also counts while it
 /// is hidden, so that the number is right as soon as it is shown.
-fn show_fps(debug: Res<DebugDraw>, mut counter: Local<FpsCounter>) {
+fn show_fps(debug: Res<DebugDraw>, settings: Res<UserSettings>, mut counter: Local<FpsCounter>) {
     counter.frames += 1;
     let now = get_time(); // real time, not the game's: that stands still while paused
     let seconds = now - counter.since;
@@ -390,12 +465,13 @@ fn show_fps(debug: Res<DebugDraw>, mut counter: Local<FpsCounter>) {
     }
     if debug.fps {
         let text = format!("{:.0} fps", counter.fps);
-        let left = (screen_width() - measure_text(&text, None, 28, 1.0).width) / 2.0;
-        draw_text(&text, left, 28.0, 28.0, WHITE);
+        let size = 14.0 * settings.hud_scale;
+        let width = measure_text(&text, None, size as u16, 1.0).width;
+        draw_text(&text, (screen_width() - width) / 2.0, size, size, WHITE);
     }
 }
 
-/// The actions of inputs/dev.yaml: show or hide the hitboxes, and the frames a second.
+/// The actions of settings/inputs/dev.yaml: show or hide the hitboxes, and the frames a second.
 fn toggle_debug(raw: Res<RawInput>, bindings: Res<InputBindings>, mut debug: ResMut<DebugDraw>) {
     if bindings.just_pressed(&raw, "toggle_hitboxes") {
         debug.hitboxes = !debug.hitboxes;

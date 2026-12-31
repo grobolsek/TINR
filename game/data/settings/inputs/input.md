@@ -1,6 +1,6 @@
-[Game](../../README.md) › [Data](../../README.md#data)
+[Game](../../../README.md) › [Data](../../../README.md#data) › [Settings](../settings.md)
 
-# Input: `inputs/input.yaml`
+# Input: `settings/inputs/input.yaml`
 
 ```yaml
 extends: [dev]
@@ -19,13 +19,14 @@ have macroquad's name for them, also in lowercase: `escape`, `enter`, `tab`, `le
 makes the game:
 
 ```yaml
-# inputs/dev.yaml
+# settings/inputs/dev.yaml
 bindings:
   toggle_hitboxes: [key0]
   toggle_fps:      [key9]
 ```
 
-Without the line `extends: [dev]` in `input.yaml` these keys do nothing.
+Without the line `extends: [dev]` in `input.yaml` these keys do nothing. What is shown at the
+start is in the [settings](../settings.md): `show_hitboxes` and `show_fps`.
 
 - It adds and never takes away: an action that is in both files has the keys of both.
 - `[dev]`, `[dev.yaml]` and `dev` are the same. With several files, `[dev, more]`, all of them count.

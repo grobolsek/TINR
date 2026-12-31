@@ -366,10 +366,13 @@ fn a_prefab_can_change_one_field_of_an_inherited_collider() {
 
 #[test]
 fn bindings_are_checked_with_the_rest() {
-    let mut app = app_with(&[("inputs/input", "bindings:\n  jump: space\n")]);
+    let mut app = app_with(&[("settings/inputs/input", "bindings:\n  jump: space\n")]);
     let (checked, errors) = check_all(&mut app.world);
     assert_eq!(checked, 1);
-    assert_eq!(errors[0].to_string(), "inputs/input.yaml:2: jump: expected a list, got text");
+    assert_eq!(
+        errors[0].to_string(),
+        "settings/inputs/input.yaml:2: jump: expected a list, got text"
+    );
 }
 
 /// The keys of an action, after the bindings were loaded.
@@ -383,7 +386,11 @@ fn an_input_file_adds_the_keys_of_those_it_extends() {
     let main = "extends: [dev]\nbindings:\n  jump: [space]\n  run: [d]\n";
     let dev = "extends: more.yaml\nbindings:\n  jump: [j, space]\n  fly: [f]\n";
     let more = "bindings:\n  slow: [m]\n";
-    let files = [("inputs/input", main), ("inputs/dev", dev), ("inputs/more", more)];
+    let files = [
+        ("settings/inputs/input", main),
+        ("settings/inputs/dev", dev),
+        ("settings/inputs/more", more),
+    ];
     let mut app = app_with(&files);
     assert_eq!(keys_of(&mut app, "run"), ["d"]);
     assert_eq!(keys_of(&mut app, "fly"), ["f"], "only in dev");
@@ -394,22 +401,28 @@ fn an_input_file_adds_the_keys_of_those_it_extends() {
 #[test]
 fn an_input_file_nobody_extends_does_nothing_but_is_checked() {
     let main = "bindings:\n  jump: [space]\n";
-    let mut app = app_with(&[("inputs/input", main), ("inputs/dev", "bindings:\n  fly: f\n")]);
+    let mut app = app_with(&[
+        ("settings/inputs/input", main),
+        ("settings/inputs/dev", "bindings:\n  fly: f\n"),
+    ]);
     assert!(keys_of(&mut app, "fly").is_empty());
     let (checked, errors) = check_all(&mut app.world);
     assert_eq!(checked, 2);
-    assert_eq!(errors[0].to_string(), "inputs/dev.yaml:2: fly: expected a list, got text");
+    assert_eq!(errors[0].to_string(), "settings/inputs/dev.yaml:2: fly: expected a list, got text");
 }
 
 #[test]
 fn a_wrong_extends_in_an_input_file_is_reported_at_its_line() {
-    let mut app = app_with(&[("inputs/input", "bindings:\n  jump: [w]\nextends: [nothing]\n")]);
+    let mut app =
+        app_with(&[("settings/inputs/input", "bindings:\n  jump: [w]\nextends: [nothing]\n")]);
     let errors = check_all(&mut app.world).1;
-    let expected = "inputs/input.yaml:3: file not found: inputs/nothing.yaml";
+    let expected = "settings/inputs/input.yaml:3: file not found: settings/inputs/nothing.yaml";
     assert_eq!(errors[0].to_string(), expected);
 
-    let mut app =
-        app_with(&[("inputs/input", "extends: dev\n"), ("inputs/dev", "extends: input\n")]);
+    let mut app = app_with(&[
+        ("settings/inputs/input", "extends: dev\n"),
+        ("settings/inputs/dev", "extends: input\n"),
+    ]);
     let errors = check_all(&mut app.world).1;
     let circles = errors.iter().filter(|e| e.to_string().contains("in a circle")).count();
     assert_eq!(circles, 2, "one for each file: {errors:?}");
@@ -450,6 +463,64 @@ fn settings_are_there_at_the_start_and_change_with_the_file() {
     assert_eq!(app.world.resource::<Rules>(), &Rules { lives: 5 }, "a mistake: the old ones stay");
 }
 
+#[derive(Resource, serde::Deserialize, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+struct Taste {
+    volume: u32,
+    size: [u32; 2],
+}
+
+/// The mistakes in these two files.
+fn mistakes_in(all: &str, user: &str) -> Vec<String> {
+    let mut app = app_with(&[("all", all), ("user", user)]);
+    app.register_user_settings::<Taste>("all", "user");
+    check_all(&mut app.world).1.iter().map(|e| e.to_string()).collect()
+}
+
+#[test]
+fn a_user_file_changes_only_what_is_in_it() {
+    let root = temp_folder("user");
+    std::fs::write(root.join("all.yaml"), "volume: 3\nsize: [800, 600]\n").unwrap();
+    let mut app = App::new(60);
+    app.add_plugin(DefaultPlugins);
+    app.world.insert_resource(Assets::new(&root));
+    app.register_user_settings::<Taste>("all", "user");
+    app.startup();
+    let taste = |app: &App| {
+        let Taste { volume, size } = app.world.resource::<Taste>();
+        (*volume, *size)
+    };
+    assert_eq!(taste(&app), (3, [800, 600]), "it does not have to be there");
+
+    // Made while the game runs, then only comments in it, then deleted.
+    let file = root.join("user.yaml");
+    std::fs::write(&file, "volume: 7\n").unwrap();
+    reload_changed(&mut app.world);
+    assert_eq!(taste(&app), (7, [800, 600]));
+    edit_file(&file, "# volume: 7\n", 10);
+    reload_changed(&mut app.world);
+    assert_eq!(taste(&app), (3, [800, 600]));
+    edit_file(&file, "size: [100, 50]\n", 20);
+    reload_changed(&mut app.world);
+    assert_eq!(taste(&app), (3, [100, 50]));
+    std::fs::remove_file(&file).unwrap();
+    reload_changed(&mut app.world);
+    assert_eq!(taste(&app), (3, [800, 600]));
+}
+
+#[test]
+fn mistakes_in_a_user_file_are_reported_there() {
+    let all = "volume: 3\nsize: [800, 600]\n";
+    assert!(mistakes_in(all, "volume: 5\n").is_empty());
+    let unknown = mistakes_in(all, "volume: 5\nvolum: 5\n");
+    assert!(unknown[0].starts_with("user.yaml:2: unknown field `volum`"), "{unknown:?}");
+    let wrong = mistakes_in(all, "volume: loud\n");
+    assert!(wrong[0].starts_with("user.yaml:1: invalid type"), "{wrong:?}");
+    // The other one has to be complete, whatever the user file has.
+    let missing = mistakes_in("size: [800, 600]\n", "volume: 5\n");
+    assert!(missing[0].starts_with("all.yaml:1: missing field `volume`"), "{missing:?}");
+}
+
 #[test]
 fn files_that_disappear_or_appear_are_each_one_change() {
     let root = temp_folder("appear");
@@ -472,8 +543,8 @@ fn files_that_disappear_or_appear_are_each_one_change() {
 #[test]
 fn the_watcher_reloads_while_frames_run() {
     let root = temp_folder("watch");
-    std::fs::create_dir_all(root.join("inputs")).unwrap();
-    let file = root.join("inputs/input.yaml");
+    std::fs::create_dir_all(root.join("settings/inputs")).unwrap();
+    let file = root.join("settings/inputs/input.yaml");
     std::fs::write(&file, "bindings:\n  jump: [space]\n").unwrap();
     let mut app = App::new(60);
     app.add_plugin(DefaultPlugins);

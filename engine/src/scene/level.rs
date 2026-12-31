@@ -130,8 +130,8 @@ pub fn check_all(world: &mut World) -> (usize, Vec<DataError>) {
     for file in &inputs {
         errors.extend(read_bindings(world, file).err()); // also those nobody extends now
     }
-    for (path, check) in &settings {
-        errors.extend(check(world, path).err());
+    for (files, check) in &settings {
+        errors.extend(check(world, files).err());
     }
     // A broken prefab also breaks every level that uses it: report it once.
     let mut seen = HashSet::new();

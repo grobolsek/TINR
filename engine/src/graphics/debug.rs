@@ -5,7 +5,8 @@ use bevy_ecs::prelude::*;
 use crate::Vec2;
 
 /// What extra the platform draws on top of the game. The actions toggle_hitboxes and
-/// toggle_fps (inputs/dev.yaml) turn them on and off.
+/// toggle_fps (settings/inputs/dev.yaml) turn them on and off, the UserSettings say how it
+/// starts.
 #[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct DebugDraw {
     /// Collider outlines: green for bodies, cyan for colliders without a Body,

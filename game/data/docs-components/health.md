@@ -12,7 +12,7 @@ Health: {hp: 3, max: 3}
 | `max` | required: the most it can have |
 
 The player's health is shown top-right: a heart for every hp of `max`, full for those it has
-left (a part of one counts as a whole one). The pictures are in the atlas
+left, and half for a part of one (2.5 is two and a half). The pictures are in the atlas
 [`ui`](../atlases/atlases.md#ui-made-from-two-pictures-of-a-heart).
 
 [Weapons](weapon.md) take their `damage` off it, but not in the moment after a hit if it has

@@ -14,14 +14,14 @@ pub struct Health {
 }
 
 /// Safe for a moment after every hit, so that several enemies at once do not take
-/// all its Health together. Without it every hit counts.
+/// all its Health together, and during a Dash. Without it every hit counts.
 #[derive(Component, Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Iframes {
-    /// How long that moment is, in seconds.
+    /// How long that moment after a hit is, in seconds.
     pub time: f32,
-    /// Seconds it is still safe; at 0 or below it can be hurt. State, so it is not
-    /// in data.
+    /// Seconds it is still safe; at 0 or below it can be hurt. Set by damage and
+    /// move_dash; state, so it is not in data.
     #[serde(skip)]
     pub left: f32,
 }

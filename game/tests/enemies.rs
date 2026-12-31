@@ -200,6 +200,16 @@ fn sword(app: &mut App) -> Option<(Entity, Thrown)> {
 }
 
 #[test]
+fn every_enemy_takes_half_a_heart() {
+    let mut app = arena();
+    for who in ["enemies/red", "enemies/hunter", "enemies/thrower"] {
+        let enemy = put(&mut app, who, 0.0, 0.0);
+        let sword = held_weapon(&app.world, enemy).unwrap();
+        assert_eq!(app.world.get::<Weapon>(sword).unwrap().damage, 0.5, "{who}");
+    }
+}
+
+#[test]
 fn a_thrower_hits_a_player_that_keeps_running() {
     for hz in [30, 60, 144] {
         for (keys, x) in [(["d"], -300.0), (["a"], -100.0)] {
@@ -228,7 +238,7 @@ fn it_throws_its_own_sword_and_has_to_get_it_back() {
     assert!(until(&mut app, &[], 400, back), "it is at {}", at(&app, thrower));
     assert!(at(&app, thrower).x < -100.0, "it went there: {}", at(&app, thrower));
     assert!(sword(&mut app).is_none());
-    assert_eq!(hp(&app, player), 2.0);
+    assert_eq!(hp(&app, player), 2.5);
 }
 
 #[test]

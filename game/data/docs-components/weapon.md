@@ -22,8 +22,8 @@ the mouse is on. Clicking again during it does nothing.
 already inside it when the attack began. Something solid and static between the
 middles of the holder and the target blocks the hit. Who it can hit is set by the
 Collider's `layer` and `mask`: the player's spear is `PlayerWeapon` with mask
-`[Enemy]`; an enemy changes its sword to `EnemyWeapon` with mask `[Player]` in its
-`children:` entry. A weapon never hits its own holder, and does nothing while
+`[Enemy]`; an enemy changes its sword to `EnemyWeapon` with mask `[Player]`, and its `damage` to
+0.5 (half a heart), in its `children:` entry. A weapon never hits its own holder, and does nothing while
 its holder is not attacking. Right after a hit the player cannot be hurt again
 ([`Iframes`](iframes.md)).
 

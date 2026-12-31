@@ -300,14 +300,14 @@ fn an_enemy_that_sees_the_player_walks_up_and_attacks_until_it_is_dead() {
     assert_eq!(mode(&app, e), Mode::Chase);
     assert!(x(&app, e) < 280.0 && region(&app, e).starts_with("red_run"));
     let mut lost = Vec::new(); // the frames in which the player loses hp
-    for i in 0..600 {
+    for i in 0..900 {
         let before = hp(&app, player);
         frames(&mut app, 1);
         if hp(&app, player) < before {
             lost.push(i);
         }
     }
-    assert_eq!(lost.len(), 3, "one hp per attack: {lost:?}");
+    assert_eq!(lost.len(), 6, "half a heart per attack: {lost:?}");
     assert!(lost[1] - lost[0] > 60, "it rests between attacks: {lost:?}");
     assert!(app.world.get_entity(player).is_err());
     assert_eq!(mode(&app, e), Mode::Idle, "nobody left to chase");
@@ -322,20 +322,20 @@ fn both_attack(app: &mut App, enemies: [Entity; 2]) {
 }
 
 #[test]
-fn two_enemies_at_once_take_only_one_heart() {
+fn two_enemies_at_once_hurt_only_once() {
     let (mut app, player) = arena();
     let enemies = [dummy(&mut app, -45.0), dummy(&mut app, 45.0)];
     app.world.get_mut::<Facing>(enemies[0]).unwrap().dir = 1.0; // the other looks left already
     frames(&mut app, 5);
     both_attack(&mut app, enemies);
-    assert_eq!(hp(&app, player), 2.0);
+    assert_eq!(hp(&app, player), 2.5);
     both_attack(&mut app, enemies);
-    assert_eq!(hp(&app, player), 1.0, "the next attack hurts again");
+    assert_eq!(hp(&app, player), 2.0, "the next attack hurts again");
 
     app.world.entity_mut(player).remove::<Iframes>();
     app.world.get_mut::<Health>(player).unwrap().hp = 3.0;
     both_attack(&mut app, enemies);
-    assert_eq!(hp(&app, player), 1.0, "without Iframes both of them hurt");
+    assert_eq!(hp(&app, player), 2.0, "without Iframes both of them hurt");
 }
 
 #[test]

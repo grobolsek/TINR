@@ -21,12 +21,12 @@ components:
   Sprite: {atlas: chars, region: red_idle_0, size: [64, 64], layer: 1}
 children:
   - prefab: items/sword
-    components: {Collider: {layer: EnemyWeapon, mask: [Player]}}
+    components: {Collider: {layer: EnemyWeapon, mask: [Player]}, Weapon: {damage: 0.5}}   # half a heart
 ```
 
 The player adds `Player`, `PlayerControlled` (the keys fill its Intent),
 [`Dash`](../../docs-components/dash.md), [`Iframes`](../../docs-components/iframes.md) (safe
-for a moment after a hit), the `Player` collider layer, its hand, its picture and a spear.
+for a moment after a hit, and while dashing), the `Player` collider layer, its hand, its picture and a spear.
 A new enemy is a new file in `enemies/` and a line in the level.
 
 There are three, and each thinks in its own way. What makes them different is only

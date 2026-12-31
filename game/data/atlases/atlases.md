@@ -40,7 +40,7 @@ set of character frames (`player_*`, `enemy_*`; the hand's pixel is in a comment
 ## `ui`: made from two pictures of a heart
 
 `ui.png` has what is drawn over the game: the hearts of the player's
-[health](../docs-components/health.md), full (`heart`) and empty (`heart_empty`). They are
+[health](../docs-components/health.md), full (`heart`), half (`heart_half`) and empty (`heart_empty`). They are
 written by a script (it needs Pillow) that gives the shape of `tinr-assets/heart_shape.png`
 the colors of `tinr-assets/heart_colors.png`; `ui.yaml` is written by hand:
 

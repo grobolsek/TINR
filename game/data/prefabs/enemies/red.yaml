@@ -15,5 +15,5 @@ components:
   Sprite: {atlas: chars, region: red_idle_0, size: [64, 64], layer: 1}
 children:
   - prefab: items/sword
-    # This one hurts the player.
-    components: {Collider: {layer: EnemyWeapon, mask: [Player]}}
+    # This one hurts the player, half a heart each time.
+    components: {Collider: {layer: EnemyWeapon, mask: [Player]}, Weapon: {damage: 0.5}}

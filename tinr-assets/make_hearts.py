@@ -5,8 +5,8 @@ another.
     python3 tinr-assets/make_hearts.py
 
 heart_shape.png and heart_colors.png are pixel art that was made bigger, and blurry by
-being saved as JPEG. This takes both back to their real pixels, and writes a full and an
-empty heart into game/data/atlases/ui.png (ui.yaml says where each one is). Needs Python
+being saved as JPEG. This takes both back to their real pixels, and writes a full, an
+empty and a half heart into game/data/atlases/ui.png (ui.yaml says where each one is). Needs Python
 with Pillow.
 """
 
@@ -84,13 +84,22 @@ def empty(full):
     return heart
 
 
+def half(full, empty):
+    """The left half of the full heart, and the right half of the empty one."""
+    heart = empty.copy()
+    heart.paste(full.crop((0, 0, full.width // 2, full.height)), (0, 0))
+    return heart
+
+
 def main():
     shape = real_pixels("heart_shape.png", (16, 15), (22, 27.5), 11, SHAPE_COLORS)
     colors = real_pixels("heart_colors.png", (19, 15), (68, -0.5), 17.75, COLORS)
     full = colored(shape, colors)
-    sheet = Image.new("RGBA", (2 * full.width + 1, full.height))  # one empty column between
-    sheet.paste(full, (0, 0))
-    sheet.paste(empty(full), (full.width + 1, 0))
+    hearts = [full, empty(full), half(full, empty(full))]
+    step = full.width + 1  # one empty column between
+    sheet = Image.new("RGBA", (len(hearts) * step - 1, full.height))
+    for i, heart in enumerate(hearts):
+        sheet.paste(heart, (i * step, 0))
     sheet.save(OUT)
     print(f"{OUT}: {sheet.width} x {sheet.height}")
 

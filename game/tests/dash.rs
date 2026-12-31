@@ -2,6 +2,7 @@
 
 use tinr_engine::prelude::*;
 use tinr_game::characters::dash::Dash;
+use tinr_game::combat::health::damage;
 use tinr_game::prelude::*;
 
 /// The test room with only the player in it, standing on the floor and looking right.
@@ -107,6 +108,23 @@ fn a_dash_in_the_air_does_not_fall() {
     frames(&mut app, ticks - 1);
     let fell = pos(&app, player).y - before;
     assert!((0.0..10.0).contains(&fell), "fell {fell}"); // a tick of gravity, every tick
+}
+
+#[test]
+fn nothing_hurts_during_a_dash_but_after_it_does() {
+    let (mut app, player) = play();
+    let (ticks, _) = settings(&app, player);
+    let hp = |app: &App| app.world.get::<Health>(player).unwrap().hp;
+    let full = hp(&app);
+    press(&mut app, "leftshift");
+    for tick in 1..=ticks {
+        damage(&mut app.world, player, player, 1.0);
+        assert_eq!(hp(&app), full, "hurt in tick {tick} of {ticks}");
+        frames(&mut app, 1);
+    }
+    frames(&mut app, 1);
+    damage(&mut app.world, player, player, 1.0);
+    assert_eq!(hp(&app), full - 1.0, "the dash is over");
 }
 
 #[test]

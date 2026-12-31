@@ -80,11 +80,11 @@ Saving one of the files while the game runs starts the level again with it. More
 | File in `tests/` | |
 |------------------|-|
 | `demo.rs` | running and jumping in the test room; the data has no mistakes |
-| `dash.rs` | the dash: how far, its cooldown, in the air |
+| `dash.rs` | the dash: how far, its cooldown, in the air, nothing hurts during it |
 | `combat.rs` | attacks, throwing the spear, the red enemy, being safe after a hit |
 | `enemies.rs` | the hunter and the thrower |
 | `controls.rs` | pause and restart |
-| `hearts.rs` | the player's hearts |
+| `hearts.rs` | the player's hearts: full, half and empty |
 | `constants.rs` | the numbers in the constants file are the ones that are used |
 | `ruins.rs` | the big map |
 | `map_check.rs` | `cargo check-map` |

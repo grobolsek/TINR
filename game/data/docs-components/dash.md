@@ -3,7 +3,7 @@
 # Dash: a short, fast move the way it faces
 
 ```yaml
-Dash: {dash_range: 200, dash_time: 0.2, dash_cooldown: 5}
+Dash: {dash_range: 200, dash_time: 0.2, dash_cooldown: 2}
 ```
 
 Every field is required. Without the component there is no dash.
@@ -17,6 +17,9 @@ Every field is required. Without the component there is no dash.
 It goes the way [`Facing`](facing.md) looks when it starts; turning halfway changes nothing.
 It works on the ground and in the air. While dashing it does not fall, but it can jump.
 After the dash it is no faster than its [`Runner`](runner.md) runs.
+
+With [`Iframes`](iframes.md) nothing hurts it until the dash is over. It still bumps into
+enemies: it does not go through them.
 
 A dash is asked for from outside: for the player by the key (`Input.dash`). One asked for
 too early, before the cooldown is over, is forgotten. Enemies never ask for one, and a

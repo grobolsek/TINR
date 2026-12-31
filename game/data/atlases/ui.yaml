@@ -3,3 +3,4 @@ image: ui.png
 regions:
   heart:       [0, 0, 16, 15]
   heart_empty: [17, 0, 16, 15]
+  heart_half:  [34, 0, 16, 15]
